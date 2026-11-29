@@ -552,6 +552,14 @@ class UmrahAudioMeanings {
     en: 'O Allah, send Your blessings, peace, and grace upon our master Muhammad and upon all his family and Companions.',
   );
 
+  // ───────────── ধাপ ৮: জমজমের পানি পান ─────────────
+
+  static const _s8d1 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا وَاسِعًا، وَشِفَاءً مِنْ كُلِّ دَاءٍ',
+    bn: 'হে আল্লাহ, আমি আপনার কাছে উপকারী জ্ঞান, প্রশস্ত রিজিক এবং সব রোগ থেকে আরোগ্য প্রার্থনা করছি।',
+    en: 'O Allah, I ask You for beneficial knowledge, abundant provision, and healing from every illness.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -654,6 +662,7 @@ class UmrahAudioMeanings {
       139: _s7d36,
       140: _s7d37,
     },
+    8: {141: _s8d1},
   };
 
   /// ধাপ নম্বর → ক্রম অনুযায়ী দোয়া (ফাইলের নাম না মিললে এটি কাজ করে)
@@ -663,6 +672,7 @@ class UmrahAudioMeanings {
     2: [_s2d1, _s2d2, _s2d3, _s2d4, _s2d5, _s2d6],
     3: [_s3d1, _s3d2],
     4: [_s4d1, _s4d2, _s4d3],
+    8: [_s8d1],
   };
 
   static UmrahAudioMeaning? find(int stepNo, String fileName, int orderInStep) {

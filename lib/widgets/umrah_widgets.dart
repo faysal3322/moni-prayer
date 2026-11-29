@@ -228,6 +228,16 @@ class UmrahDuaCard extends StatelessWidget {
   }
 }
 
+/// ক্রমবাচক সংখ্যা: বাংলায় ১ম, ২য়, ৩য়, ৪র্থ, ৫ম, ৬ষ্ঠ, ৭ম — ইংরেজিতে 1st, 2nd, 3rd…
+String umrahOrdinal(AppLanguage lang, int n) {
+  if (lang.isBn) {
+    const bnOrd = {1: 'ম', 2: 'য়', 3: 'য়', 4: 'র্থ', 6: 'ষ্ঠ'};
+    return '${lang.toLocalNum(n)}${bnOrd[n] ?? 'ম'}';
+  }
+  const en = {1: 'st', 2: 'nd', 3: 'rd'};
+  return '$n${en[n] ?? 'th'}';
+}
+
 /// তাওয়াফ / সাঈ কাউন্টার (আগের লজিকই, [UmrahProgress]-এ সেভ হয়)
 class UmrahCounterCard extends StatelessWidget {
   final UmrahCounter kind;
@@ -245,6 +255,7 @@ class UmrahCounterCard extends StatelessWidget {
     final count = p.counterOf(kind);
     final done = count >= 7;
     final next = count + 1;
+    final nextOrd = umrahOrdinal(lang, next);
 
     String title;
     String hint;
@@ -263,12 +274,12 @@ class UmrahCounterCard extends StatelessWidget {
         );
       } else if (next <= 3) {
         hint = t(
-          '${n(next)}ম চক্কর: পুরুষরা রমল করুন (কাঁধ হেলিয়ে একটু দ্রুত ছোট পদক্ষেপ)। হাজরে আসওয়াদ বরাবর এলে ইসতিলাম।',
+          '$nextOrd চক্কর: পুরুষরা রমল করুন (কাঁধ হেলিয়ে একটু দ্রুত ছোট পদক্ষেপ)। হাজরে আসওয়াদ বরাবর এলে ইসতিলাম।',
           'Round $next: men do raml (brisk short steps). Istilam at the Black Stone.',
         );
       } else {
         hint = t(
-          '${n(next)}ম চক্কর: স্বাভাবিক গতিতে হাঁটুন। হাজরে আসওয়াদ বরাবর এলে ইসতিলাম।',
+          '$nextOrd চক্কর: স্বাভাবিক গতিতে হাঁটুন। হাজরে আসওয়াদ বরাবর এলে ইসতিলাম।',
           'Round $next: walk normally. Istilam at the Black Stone.',
         );
       }
@@ -293,7 +304,7 @@ class UmrahCounterCard extends StatelessWidget {
         );
       } else {
         hint = t(
-          '${n(next)}ম চক্কর: ${atSafa ? 'সাফা থেকে মারওয়ার' : 'মারওয়া থেকে সাফার'} দিকে। এখন আপনি ${atSafa ? 'সাফায়' : 'মারওয়ায়'} — কিবলামুখী হয়ে দোয়া করে রওনা হোন।',
+          '$nextOrd চক্কর: ${atSafa ? 'সাফা থেকে মারওয়ার' : 'মারওয়া থেকে সাফার'} দিকে। এখন আপনি ${atSafa ? 'সাফায়' : 'মারওয়ায়'} — কিবলামুখী হয়ে দোয়া করে রওনা হোন।',
           'Lap $next: ${atSafa ? 'Safa → Marwa' : 'Marwa → Safa'}.',
         );
       }
@@ -304,6 +315,15 @@ class UmrahCounterCard extends StatelessWidget {
               'Men move briskly between the green lights; women walk normally.',
             );
     }
+
+    // কাউন্টারের সংখ্যা = সম্পন্ন চক্কর; নিচের লাইনে বর্তমান চক্কর স্পষ্ট করে বলা হয়
+    final String status = done
+        ? t('সাতটি চক্করই সম্পন্ন ✅', 'All 7 rounds completed ✅')
+        : count == 0
+            ? t('এখনো কোনো চক্কর সম্পন্ন হয়নি · এখন $nextOrd চক্কর',
+                'None completed yet · now on round 1')
+            : t('${n(count)}টি চক্কর সম্পন্ন · এখন $nextOrd চক্কর চলছে',
+                '$count completed · now on round $next');
 
     void inc() {
       if (count >= 7) return;
@@ -354,7 +374,7 @@ class UmrahCounterCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '/ ${n(7)}',
+                        '/ ${n(7)} ${t('সম্পন্ন', 'done')}',
                         style: TextStyle(
                           color: AppTheme.textSecondary,
                           fontSize: 15,
@@ -366,7 +386,17 @@ class UmrahCounterCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          Text(
+            status,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.gold,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
           Text(
             hint,
             textAlign: TextAlign.center,
@@ -402,7 +432,7 @@ class UmrahCounterCard extends StatelessWidget {
                   child: Text(
                     done
                         ? t('সম্পন্ন ✅', 'Done ✅')
-                        : t('${n(next)}ম চক্কর সম্পন্ন (+১)',
+                        : t('$nextOrd চক্কর সম্পন্ন (+১)',
                             'Round $next done (+1)'),
                   ),
                 ),

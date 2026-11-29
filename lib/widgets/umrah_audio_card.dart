@@ -286,7 +286,7 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${g.title}  (${widget.lang.toLocalNum(g.files.length)})',
+                        '${_groupTitle(g.title!)}  ·  ${_t('${widget.lang.toLocalNum(g.files.length)}টি অডিও', '${g.files.length} audios')}',
                         style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 15.5,
@@ -316,6 +316,27 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
       );
     }
     return out;
+  }
+
+  /// ফোল্ডারের নাম "Round 1" / "Saee 2" হলে ব্যবহারকারীর ভাষায় সুন্দর শিরোনাম
+  /// (যেমন "তাওয়াফ ২য় চক্কর")। অন্য নাম হলে যেমন আছে তেমনই।
+  String _groupTitle(String raw) {
+    final m = RegExp(r"^\s*(round|saee|sa'?ee|sai)\s*([0-9০-৯]+)\s*$",
+            caseSensitive: false)
+        .firstMatch(raw);
+    if (m == null) return raw;
+    const bnDigits = '০১২৩৪৫৬৭৮৯';
+    final numStr = m.group(2)!.split('').map((c) {
+      final i = bnDigits.indexOf(c);
+      return i >= 0 ? '$i' : c;
+    }).join();
+    final n = int.tryParse(numStr);
+    if (n == null) return raw;
+    final isTawaf = widget.stepNo == 5;
+    if (_bn) {
+      return '${isTawaf ? 'তাওয়াফ' : 'সাঈ'} ${umrahOrdinal(widget.lang, n)} চক্কর';
+    }
+    return isTawaf ? 'Tawaf round $n' : "Sa'i lap $n";
   }
 
   Widget _playCircle(bool playing) => Container(

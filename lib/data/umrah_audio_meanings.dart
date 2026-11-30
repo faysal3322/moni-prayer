@@ -560,6 +560,90 @@ class UmrahAudioMeanings {
     en: 'O Allah, I ask You for beneficial knowledge, abundant provision, and healing from every illness.',
   );
 
+  // ───────────── ধাপ ৯: সাঈর ৭ চক্কর — রাউন্ড ১ ─────────────
+  // ফাইল: sec203–sec216 (১৪টি)। ১৪ নম্বর দোয়া ৩ নম্বরের হুবহু একই।
+  // (রাউন্ড ২–৭-এর ফাইলের sec নম্বর পেলে এখানে নিচে যোগ করা হবে; দোয়া একই হলে এই _s9r1d… গুলোই আবার ব্যবহার হবে)
+
+  static const _s9r1d1 = UmrahAudioMeaning(
+    arabic: 'رَبِّ اغْفِرْ وَارْحَمْ، وَأَنْتَ الْأَعَزُّ الْأَكْرَمُ',
+    bn: 'হে আমার রব, আমাকে ক্ষমা করুন ও আমার প্রতি দয়া করুন। নিশ্চয়ই আপনি পরম পরাক্রমশালী ও মহা সম্মানিত।',
+    en: 'O my Lord! Forgive (me) and have mercy (on me)! Indeed, You are Most Mighty and Most Honorable',
+  );
+
+  static const _s9r1d2 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ كَبِيرًا، وَالْحَمْدُ لِلَّهِ كَثِيرًا، وَسُبْحَانَ اللَّهِ بُكْرَةً وَأَصِيلًا، وَمِنَ اللَّيْلِ فَاسْجُدْ لَهُ وَسَبِّحْهُ لَيْلًا طَوِيلًا',
+    bn: 'আল্লাহ অতি মহান, অত্যন্ত মহান; আল্লাহর জন্য অজস্র প্রশংসা; সকাল-সন্ধ্যা আল্লাহর পবিত্রতা ঘোষণা করছি। রাতের একাংশে তাঁকে সিজদা করুন এবং রাতের দীর্ঘ সময় তাঁর তাসবিহ পাঠ করুন।',
+    en: 'Allah is the Greatest, immensely; abundant praise belongs to Allah; and glory be to Allah morning and evening. Prostrate to Him during part of the night and glorify Him through a long part of the night.',
+  );
+
+  static const _s9r1d3 = UmrahAudioMeaning(
+    arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ',
+    bn: 'আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক। তিনি তাঁর প্রতিশ্রুতি পূর্ণ করেছেন, তাঁর বান্দাকে সাহায্য করেছেন এবং একাই (শত্রু) দলগুলোকে পরাজিত করেছেন।',
+    en: 'There is no deity except Allah alone. He fulfilled His promise, granted victory to His servant, and defeated the confederates by Himself.',
+  );
+
+  static const _s9r1d4 = UmrahAudioMeaning(
+    arabic: 'لَا شَيْءَ قَبْلَهُ وَلَا بَعْدَهُ، يُحْيِي وَيُمِيتُ، وَهُوَ حَيٌّ لَا يَمُوتُ وَلَا يَفُوتُ أَبَدًا، بِيَدِهِ الْخَيْرُ وَإِلَيْهِ الْمَصِيرُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    bn: 'তাঁর আগে কিছু নেই, তাঁর পরেও কিছু নেই। তিনি জীবন দেন ও মৃত্যু ঘটান, তিনি চিরঞ্জীব, কখনো মরবেন না এবং কখনো হারিয়ে যাবেন না। সব কল্যাণ তাঁরই হাতে, তাঁর কাছেই (সবার) ফিরে যাওয়া, আর তিনি সব কিছুর ওপর ক্ষমতাবান।',
+    en: 'Nothing is before Him or after Him. He gives life and causes death, and He is the Ever-Living who never dies or passes away. All good is in His hand, to Him is the final return, and He has power over all things.',
+  );
+
+  static const _s9r1d5 = UmrahAudioMeaning(
+    arabic: 'رَبِّ اغْفِرْ وَارْحَمْ وَاعْفُ وَتَكَرَّمْ، وَتَجَاوَزْ عَمَّا تَعْلَمُ، إِنَّكَ تَعْلَمُ مَا لَا نَعْلَمُ، إِنَّكَ أَنْتَ اللَّهُ الْأَعَزُّ الْأَكْرَمُ',
+    bn: 'হে আমার রব, ক্ষমা করুন, দয়া করুন, মার্জনা করুন ও অনুগ্রহ করুন; আপনি যা জানেন (আমাদের সেই ত্রুটি) উপেক্ষা করুন। নিশ্চয়ই আপনি তা জানেন যা আমরা জানি না। নিশ্চয়ই আপনিই আল্লাহ, পরম পরাক্রমশালী, মহা সম্মানিত।',
+    en: 'O Lord! Forgive and have mercy and pardon and be gracious and excuse what You know, surely You know what we do not know, verily You are Allah, the All-mighty, the most Generous.',
+  );
+
+  static const _s9r1d6 = UmrahAudioMeaning(
+    arabic: 'رَبِّ نَجِّنَا مِنَ النَّارِ سَالِمِينَ غَانِمِينَ فَرِحِينَ مُسْتَبْشِرِينَ مَعَ عِبَادِكَ الصَّالِحِينَ مَعَ الَّذِينَ أَنْعَمَ اللَّهُ عَلَيْهِمْ مِنَ النَّبِيِّينَ وَالصِّدِّيقِينَ وَالشُّهَدَاءِ وَالصَّالِحِينَ وَحَسُنَ أُولَئِكَ رَفِيقًا ذَلِكَ الْفَضْلُ مِنَ اللَّهِ وَكَفَى بِاللَّهِ عَلِيمًا',
+    bn: 'হে আমার রব, আমাদের জাহান্নাম থেকে রক্ষা করুন—নিরাপদ, সফল, আনন্দিত ও সুসংবাদপ্রাপ্ত অবস্থায়—আপনার নেক বান্দাদের সঙ্গে, তাদের সঙ্গে যাদের ওপর আল্লাহ অনুগ্রহ করেছেন: নবী, সিদ্দীক, শহীদ ও সৎকর্মশীলগণ। আর এরা কতই না উত্তম সঙ্গী! এটি আল্লাহর অনুগ্রহ, আর সর্বজ্ঞ হিসেবে আল্লাহই যথেষ্ট।',
+    en: 'O Lord! Save us from Fire, and make us safe, successful, happy, rejoicing with Your righteous servants, with those who are blessed by You – the Prophets, the truthful, the martyrs, and the righteous and what good companions are those. That is the bounty of Allah, and it is enough that Allah is All-knowing.',
+  );
+
+  static const _s9r1d7 = UmrahAudioMeaning(
+    arabic: 'لَا إِلَهَ إِلَّا اللَّهُ حَقًّا حَقًّا، لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ',
+    bn: 'আল্লাহ ছাড়া কোনো ইলাহ নেই—সত্যিই, সত্যিই। আল্লাহ ছাড়া কোনো ইলাহ নেই, আমরা একমাত্র তাঁরই ইবাদত করি, তাঁর জন্য দ্বীনকে একনিষ্ঠ করে, যদিও কাফিররা তা অপছন্দ করে।',
+    en: 'There is no god save Allah, truly right. There is no god save Allah and only Him we do worship; we make our religion sincerely His, though the unbelievers may be averse.',
+  );
+
+  static const _s9r1d8 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي عَائِذٌ بِكَ مِنْ شَرِّ مَا أَعْطَيْتَنَا، وَمِنْ شَرِّ مَا مَنَعْتَنَا',
+    bn: 'হে আল্লাহ, আপনি আমাদের যা দিয়েছেন তার অনিষ্ট থেকে এবং যা থেকে আমাদের বিরত রেখেছেন তার অনিষ্ট থেকে আমি আপনার আশ্রয় চাই।',
+    en: 'O Allah! I take refuge in You from the evil of what You have bestowed on us, and the evil of what You have prohibited for us.',
+  );
+
+  static const _s9r1d9 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ تَوَفَّنَا مُسْلِمِينَ، وَأَلْحِقْنَا بِالصَّالِحِينَ، غَيْرَ خَزَايَا وَلَا مَفْتُونِينَ',
+    bn: 'হে আল্লাহ, আমাদের মুসলিম অবস্থায় মৃত্যু দিন এবং নেককারদের সঙ্গে মিলিয়ে দিন—লাঞ্ছিত ও ফিতনায় পতিত না করে।',
+    en: 'O Allah! Make us die Muslims, and make us join the righteous, neither disgraced nor tempted.',
+  );
+
+  static const _s9r1d10 = UmrahAudioMeaning(
+    arabic: 'رَبِّ يَسِّرْ وَلَا تُعَسِّرْ، رَبِّ أَتْمِمْ لَنَا بِالْخَيْرِ',
+    bn: 'হে আমার রব, আমাদের কাজ সহজ করে দিন, কঠিন করবেন না। হে আমার রব, কল্যাণের সঙ্গে আমাদের কাজ সম্পন্ন করুন।',
+    en: 'O Lord! Make our affairs easy not difficult. O Lord! End our affairs well.',
+  );
+
+  static const _s9r1d11 = UmrahAudioMeaning(
+    arabic: 'لَا إِلَهَ إِلَّا اللَّهُ حَقًّا حَقًّا، لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ',
+    bn: 'আল্লাহ ছাড়া কোনো ইলাহ নেই—সত্যিই, সত্যিই। আল্লাহ ছাড়া কোনো ইলাহ নেই, আমরা একমাত্র তাঁরই ইবাদত করি, তাঁর জন্য দ্বীনকে একনিষ্ঠ করে, যদিও কাফিররা তা অপছন্দ করে।',
+    en: 'There is truly no deity except Allah. There is no deity except Allah, and we worship none but Him, sincerely devoting religion to Him, even though the disbelievers may dislike it.',
+  );
+
+  static const _s9r1d12 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ',
+    bn: 'আল্লাহ সবচেয়ে মহান, আল্লাহ সবচেয়ে মহান, আল্লাহ সবচেয়ে মহান, আর সব প্রশংসা আল্লাহরই।',
+    en: 'Allah is the Greatest; Allah is the Greatest; Allah is the Greatest, and all praise belongs to Allah.',
+  );
+
+  static const _s9r1d13 = UmrahAudioMeaning(
+    arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، يُحْيِي وَيُمِيتُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    bn: 'আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক, তাঁর কোনো শরিক নেই। রাজত্ব তাঁরই, প্রশংসাও তাঁরই। তিনি জীবন দেন ও মৃত্যু ঘটান, আর তিনি সব কিছুর ওপর ক্ষমতাবান।',
+    en: 'There is no deity except Allah alone, with no partner. Sovereignty and praise belong to Him. He gives life and causes death, and He has power over all things.',
+  );
+
+  static const _s9r1d14 = _s9r1d3;
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -663,6 +747,23 @@ class UmrahAudioMeanings {
       140: _s7d37,
     },
     8: {141: _s8d1},
+    // ধাপ ৯ (সাঈ) — রাউন্ড ১: sec203–216
+    9: {
+      203: _s9r1d1,
+      204: _s9r1d2,
+      205: _s9r1d3,
+      206: _s9r1d4,
+      207: _s9r1d5,
+      208: _s9r1d6,
+      209: _s9r1d7,
+      210: _s9r1d8,
+      211: _s9r1d9,
+      212: _s9r1d10,
+      213: _s9r1d11,
+      214: _s9r1d12,
+      215: _s9r1d13,
+      216: _s9r1d14,
+    },
   };
 
   /// ধাপ নম্বর → ক্রম অনুযায়ী দোয়া (ফাইলের নাম না মিললে এটি কাজ করে)

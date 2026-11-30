@@ -316,14 +316,11 @@ class UmrahCounterCard extends StatelessWidget {
             );
     }
 
-    // কাউন্টারের সংখ্যা = সম্পন্ন চক্কর; নিচের লাইনে বর্তমান চক্কর স্পষ্ট করে বলা হয়
-    final String status = done
-        ? t('সাতটি চক্করই সম্পন্ন ✅', 'All 7 rounds completed ✅')
-        : count == 0
-            ? t('এখনো কোনো চক্কর সম্পন্ন হয়নি · এখন $nextOrd চক্কর',
-                'None completed yet · now on round 1')
-            : t('${n(count)}টি চক্কর সম্পন্ন · এখন $nextOrd চক্কর চলছে',
-                '$count completed · now on round $next');
+    final int percent = (count * 100 / 7).round();
+    final int remaining = done ? 0 : 7 - count;
+    final Color doneC = AppTheme.completed;
+    final Color idleC = AppTheme.divider24;
+    final Color onGold = AppTheme.isDark ? Colors.black : Colors.white;
 
     void inc() {
       if (count >= 7) return;
@@ -331,116 +328,334 @@ class UmrahCounterCard extends StatelessWidget {
       p.setCounter(kind, count + 1);
     }
 
+    Future<void> confirmReset() async {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(t('আবার শুরু করবেন?', 'Start over?')),
+          content: Text(t(
+              'এতে সম্পন্ন করা সব চক্কর মুছে ০ হয়ে যাবে।',
+              'This will clear all completed rounds back to 0.')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(t('না', 'No')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t('হ্যাঁ, শুরু করুন', 'Yes, start over')),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) p.setCounter(kind, 0);
+    }
+
+    // ── ১–৭ চক্করের ধাপ-সূচক (সম্পন্ন / চলমান / বাকি) ──
+    Widget stepCell(int i) {
+      final isDone = i <= count;
+      final isCur = !done && i == next;
+      final double d = isCur ? 40 : 32;
+      final Color border = isDone
+          ? doneC
+          : isCur
+              ? AppTheme.gold
+              : idleC;
+      final String st = isDone
+          ? t('সম্পন্ন', 'done')
+          : isCur
+              ? t('চলমান', 'current')
+              : t('বাকি', 'left');
+      return Expanded(
+        child: Column(
+          children: [
+            SizedBox(
+              height: 44,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          height: 3,
+                          color: i == 1
+                              ? Colors.transparent
+                              : (i - 1 <= count ? doneC : idleC),
+                        ),
+                      ),
+                      SizedBox(width: d),
+                      Expanded(
+                        child: Container(
+                          height: 3,
+                          color: i == 7
+                              ? Colors.transparent
+                              : (i <= count ? doneC : idleC),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    width: d,
+                    height: d,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isCur
+                          ? AppTheme.gold
+                          : isDone
+                              ? doneC
+                              : AppTheme.cardBg,
+                      border: Border.all(color: border, width: 2),
+                      boxShadow: isCur
+                          ? [
+                              BoxShadow(
+                                color: AppTheme.gold.withOpacity(0.5),
+                                blurRadius: 10,
+                              )
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      n(i),
+                      style: TextStyle(
+                        fontSize: isCur ? 18 : 15,
+                        fontWeight: FontWeight.bold,
+                        color: isCur
+                            ? onGold
+                            : isDone
+                                ? Colors.white
+                                : AppTheme.soft,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${umrahOrdinal(lang, i)} ${t('চক্কর', 'round')}',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: isCur ? FontWeight.bold : FontWeight.w500,
+                  color: isCur ? AppTheme.gold : AppTheme.textPrimary,
+                ),
+              ),
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '($st)',
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isDone
+                      ? doneC
+                      : isCur
+                          ? AppTheme.gold
+                          : AppTheme.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ── তিনটি তথ্য-বক্স ──
+    Widget stat(IconData icon, Color ic, String label, String value,
+        {bool highlight = false}) {
+      return Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          decoration: BoxDecoration(
+            color: highlight
+                ? AppTheme.gold.withOpacity(0.14)
+                : AppTheme.fieldFill,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: highlight ? AppTheme.gold : AppTheme.divider,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: ic, size: 22),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return umrahBox(
       border: AppTheme.gold.withOpacity(0.5),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             title,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: AppTheme.gold,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: inc,
-            child: SizedBox(
-              width: 150,
-              height: 150,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  SizedBox.expand(
-                    child: CircularProgressIndicator(
-                      value: count / 7,
-                      strokeWidth: 10,
-                      backgroundColor: AppTheme.divider,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        done ? AppTheme.completed : AppTheme.gold,
-                      ),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        n(count),
-                        style: TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 46,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '/ ${n(7)} ${t('সম্পন্ন', 'done')}',
-                        style: TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [for (var i = 1; i <= 7; i++) stepCell(i)],
           ),
-          const SizedBox(height: 10),
-          Text(
-            status,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppTheme.gold,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            hint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 14,
-              height: 1.6,
-            ),
-          ),
-          if (hint2 != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              hint2,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 12.5,
-                height: 1.5,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: [
-              IconButton(
-                tooltip: t('একটি পিছনে', 'Undo'),
-                onPressed: count > 0 ? () => p.setCounter(kind, count - 1) : null,
-                icon: const Icon(Icons.undo),
-              ),
+              stat(Icons.check_circle, doneC, t('সম্পন্ন হয়েছে', 'Completed'),
+                  '${n(count)} / ${n(7)}'),
+              stat(Icons.autorenew, AppTheme.gold,
+                  t('বর্তমান চক্কর', 'Current round'),
+                  done ? t('সম্পন্ন', 'Done') : nextOrd,
+                  highlight: !done),
+              stat(Icons.schedule, AppTheme.textSecondary,
+                  t('বাকি রয়েছে', 'Remaining'),
+                  bn ? '${n(remaining)}টি' : '$remaining'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
               Expanded(
-                child: ElevatedButton(
-                  onPressed: done ? null : inc,
-                  child: Text(
-                    done
-                        ? t('সম্পন্ন ✅', 'Done ✅')
-                        : t('$nextOrd চক্কর সম্পন্ন (+১)',
-                            'Round $next done (+1)'),
+                child: Text(
+                  isTawaf
+                      ? t('তাওয়াফের অগ্রগতি', 'Tawaf progress')
+                      : t('সাঈর অগ্রগতি', 'Sa\'i progress'),
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: t('আবার ০ থেকে', 'Reset'),
-                onPressed: count > 0 ? () => p.setCounter(kind, 0) : null,
-                icon: const Icon(Icons.restart_alt),
+              Text(
+                '${n(percent)}%',
+                style: TextStyle(
+                  color: doneC,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: count / 7,
+              minHeight: 10,
+              backgroundColor: AppTheme.divider,
+              valueColor: AlwaysStoppedAnimation<Color>(doneC),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.gold.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.gold.withOpacity(0.4)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.menu_book, color: doneC, size: 26),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        hint,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 14,
+                          height: 1.6,
+                        ),
+                      ),
+                      if (hint2 != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          hint2,
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12.5,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            onPressed: done ? null : inc,
+            icon: const Icon(Icons.check),
+            label: Text(
+              done
+                  ? t('সম্পন্ন ✅', 'Done ✅')
+                  : t('$nextOrd চক্কর সম্পন্ন হয়েছে',
+                      'Round $next completed'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed:
+                      count > 0 ? () => p.setCounter(kind, count - 1) : null,
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(t('আগের চক্করে ফিরুন', 'Previous round')),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: count > 0 ? confirmReset : null,
+                  icon: const Icon(Icons.restart_alt, size: 18),
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(t('আবার শুরু করুন', 'Start over')),
+                  ),
+                ),
               ),
             ],
           ),

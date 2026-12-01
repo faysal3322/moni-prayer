@@ -644,6 +644,56 @@ class UmrahAudioMeanings {
 
   static const _s9r1d14 = _s9r1d3;
 
+  // ───────────── ধাপ ৯: সাঈ — রাউন্ড ২ (sec167–177, ১১টি) ─────────────
+  // ৮ = রাউন্ড ১-এর ১ নম্বর, ৯ = রাউন্ড ১-এর ১২, ১০ = রাউন্ড ১-এর ১৩, ১১ = রাউন্ড ১-এর ৩ (হুবহু একই দোয়া)
+
+  static const _s9r2d1 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ، لَا إِلَهَ إِلَّا اللَّهُ الْوَاحِدُ الْأَحَدُ الْفَرْدُ الصَّمَدُ الَّذِي لَمْ يَتَّخِذْ صَاحِبَةً وَلَا وَلَدًا وَلَمْ يَكُنْ لَهُ شَرِيكٌ فِي الْمُلْكِ وَلَمْ يَكُنْ لَهُ وَلِيٌّ مِنَ الذُّلِّ وَكَبِّرْهُ تَكْبِيرًا',
+    bn: 'আল্লাহ অতি মহান, আল্লাহ অতি মহান, আল্লাহ অতি মহান, আর সব প্রশংসা তাঁরই। আল্লাহ ছাড়া কোনো ইলাহ নেই; তিনি এক, অদ্বিতীয়, একক, অমুখাপেক্ষী—যিনি কোনো স্ত্রী বা সন্তান গ্রহণ করেননি, রাজত্বে যাঁর কোনো অংশীদার নেই এবং দুর্বলতার কারণে যাঁর কোনো অভিভাবকের প্রয়োজন নেই। আর আমরা তাঁর মহত্ত্ব যথাযথভাবে ঘোষণা করছি।',
+    en: 'Allah is Great, Allah is Great, Allah is Great and praise belongs to Him, There is no god save Allah, the One, the Unique, the Everlasting, He Who has taken no consort, and has no Children, He Who has no partner in His kingdom, nor has He a master out of weakness, And we glorify Him greatly.',
+  );
+
+  static const _s9r2d2 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنَّكَ قُلْتَ فِي كِتَابِكَ الْمُنْزَلِ ادْعُونِي أَسْتَجِبْ لَكُمْ دَعَوْنَاكَ رَبَّنَا فَاغْفِرْ لَنَا كَمَا أَمَرْتَنَا إِنَّكَ لَا تُخْلِفُ الْمِيعَادَ',
+    bn: 'হে আল্লাহ, আপনি আপনার নাযিলকৃত কিতাবে বলেছেন: “আমাকে ডাকো, আমি তোমাদের ডাকে সাড়া দেব।” হে আমাদের রব, আপনার আদেশ অনুযায়ী আমরা আপনাকে ডেকেছি, তাই আমাদের ক্ষমা করুন। নিশ্চয়ই আপনি প্রতিশ্রুতি ভঙ্গ করেন না।',
+    en: 'O Allah! You have said in Your revealed Book “Call unto Me, and I will grant your request.” O Lord! We have called unto You, as You have ordered us; so forgive us, Truly You never do change Your word.',
+  );
+
+  static const _s9r2d3 = UmrahAudioMeaning(
+    arabic: 'رَبَّنَا إِنَّنَا سَمِعْنَا مُنَادِيًا يُنَادِي لِلْإِيمَانِ أَنْ آمِنُوا بِرَبِّكُمْ فَآمَنَّا رَبَّنَا فَاغْفِرْ لَنَا ذُنُوبَنَا وَكَفِّرْ عَنَّا سَيِّئَاتِنَا وَتَوَفَّنَا مَعَ الْأَبْرَارِ',
+    bn: 'হে আমাদের রব, আমরা এক আহ্বানকারীকে ঈমানের দিকে ডাকতে শুনেছি: “তোমাদের রবের প্রতি ঈমান আনো।” তাই আমরা ঈমান এনেছি। হে আমাদের রব, আমাদের গুনাহ ক্ষমা করুন, আমাদের মন্দ কাজগুলো মুছে দিন এবং নেককারদের সঙ্গে আমাদের মৃত্যু দিন।',
+    en: 'O Lord! We have heard a caller calling to faith: “Have faith in your Lord.” We have faith; so Lord, forgive us our sins, and acquit us of our evil deeds, and take us to You with the righteous.',
+  );
+
+  static const _s9r2d4 = UmrahAudioMeaning(
+    arabic: 'رَبَّنَا وَآتِنَا مَا وَعَدْتَنَا عَلَى رُسُلِكَ وَلَا تُخْزِنَا يَوْمَ الْقِيَامَةِ إِنَّكَ لَا تُخْلِفُ الْمِيعَادَ',
+    bn: 'হে আমাদের রব, আপনার রাসূলদের মাধ্যমে আমাদের যা দেওয়ার প্রতিশ্রুতি দিয়েছেন তা আমাদের দিন এবং কিয়ামতের দিন আমাদের লাঞ্ছিত করবেন না। নিশ্চয়ই আপনি প্রতিশ্রুতি ভঙ্গ করেন না।',
+    en: 'O Lord! Give us what You promised us through Your Prophets, Do not disgrace us on the Day of Judgment, Surely You never do change Your word.',
+  );
+
+  static const _s9r2d5 = UmrahAudioMeaning(
+    arabic: 'رَبَّنَا عَلَيْكَ تَوَكَّلْنَا وَإِلَيْكَ أَنَبْنَا وَإِلَيْكَ الْمَصِيرُ',
+    bn: 'হে আমাদের রব, আমরা আপনার ওপরই ভরসা করেছি, আপনার দিকেই ফিরে এসেছি, আর আপনার কাছেই (সবার) ফিরে যাওয়া।',
+    en: 'O Lord! We trust You, and we turn to You, and to You is the final return of all.',
+  );
+
+  static const _s9r2d6 = UmrahAudioMeaning(
+    arabic: 'رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِلَّذِينَ آمَنُوا رَبَّنَا إِنَّكَ رَءُوفٌ رَحِيمٌ',
+    bn: 'হে আমাদের রব, আমাদের এবং আমাদের সেই ভাইদের ক্ষমা করুন যারা ঈমানের সাথে আমাদের আগে চলে গেছেন, আর ঈমানদারদের প্রতি আমাদের অন্তরে কোনো বিদ্বেষ রাখবেন না। হে আমাদের রব, নিশ্চয়ই আপনি পরম স্নেহশীল, পরম দয়ালু।',
+    en: 'O Lord! Forgive us and our brethren who preceded us in faith, and let our hearts hold no grudge against those who have belief, Surely, You are the Kind, the Compassionate.',
+  );
+
+  static const _s9r2d7 = UmrahAudioMeaning(
+    arabic: 'رَبِّ اغْفِرْ وَارْحَمْ وَاعْفُ وَتَكَرَّمْ وَتَجَاوَزْ عَمَّا تَعْلَمُ، إِنَّكَ تَعْلَمُ مَا لَا نَعْلَمُ إِنَّكَ أَنْتَ اللَّهُ الْأَعَزُّ الْأَكْرَمُ، إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ فَمَنْ حَجَّ الْبَيْتَ أَوِ اعْتَمَرَ فَلَا جُنَاحَ عَلَيْهِ أَنْ يَطَّوَّفَ بِهِمَا وَمَنْ تَطَوَّعَ خَيْرًا فَإِنَّ اللَّهَ شَاكِرٌ عَلِيمٌ',
+    bn: 'হে আমার রব, ক্ষমা করুন, দয়া করুন, মার্জনা করুন ও অনুগ্রহ করুন; আপনি যা জানেন (আমাদের সেই ত্রুটি) উপেক্ষা করুন। নিশ্চয়ই আপনি তা জানেন যা আমরা জানি না। নিশ্চয়ই আপনিই আল্লাহ, পরম পরাক্রমশালী, মহা সম্মানিত। নিশ্চয়ই সাফা ও মারওয়া আল্লাহর নিদর্শনসমূহের অন্তর্ভুক্ত। তাই যে কেউ হজ বা উমরা করে, এ দুটির তাওয়াফ (সাঈ) করলে তার কোনো গুনাহ নেই। আর যে স্বেচ্ছায় কোনো ভালো কাজ করে, নিশ্চয়ই আল্লাহ গুণগ্রাহী, সর্বজ্ঞ।',
+    en: 'O Lord! Forgive and have mercy and pardon and be gracious and excuse what You know, surely You know what we do not know, verily You are Allah, the All-mighty, the most Generous. Surely, Safa and Marwah are amongst the rituals of Allah; so he who makes pilgrimage to the House or visits it, there is no sin to circumambulate them. And if anyone obeys his own impulse to good deeds, surely Allah is grateful and All-knowing.',
+  );
+
+  static const _s9r2d8 = _s9r1d1;
+  static const _s9r2d9 = _s9r1d12;
+  static const _s9r2d10 = _s9r1d13;
+  static const _s9r2d11 = _s9r1d3;
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -778,6 +828,18 @@ class UmrahAudioMeanings {
       214: _s9r1d12,
       215: _s9r1d13,
       216: _s9r1d14,
+      // রাউন্ড ২: sec167–177
+      167: _s9r2d1,
+      168: _s9r2d2,
+      169: _s9r2d3,
+      170: _s9r2d4,
+      171: _s9r2d5,
+      172: _s9r2d6,
+      173: _s9r2d7,
+      174: _s9r2d8,
+      175: _s9r2d9,
+      176: _s9r2d10,
+      177: _s9r2d11,
     },
   };
 

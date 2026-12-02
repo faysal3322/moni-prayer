@@ -562,7 +562,7 @@ class UmrahAudioMeanings {
 
   // ───────────── ধাপ ৯: সাঈর ৭ চক্কর — রাউন্ড ১ ─────────────
   // ফাইল: রাউন্ড ১ = sec152–sec165 (১৪টি)। ১৪ নম্বর দোয়া ৩ নম্বরের হুবহু একই।
-  // (রাউন্ড ৬–৭-এর ফাইলের sec নম্বর পেলে এখানে নিচে যোগ করা হবে; দোয়া একই হলে এই _s9r1d… গুলোই আবার ব্যবহার হবে)
+  // (রাউন্ড ৭-এর ফাইলের sec নম্বর পেলে এখানে নিচে যোগ করা হবে; দোয়া একই হলে এই _s9r1d… গুলোই আবার ব্যবহার হবে)
 
   static const _s9r1d1 = UmrahAudioMeaning(
     arabic: 'رَبِّ اغْفِرْ وَارْحَمْ، وَأَنْتَ الْأَعَزُّ الْأَكْرَمُ',
@@ -847,6 +847,45 @@ class UmrahAudioMeanings {
   static const _s9r5d13 = _s9r1d13;
   static const _s9r5d14 = _s9r1d3;
 
+  // ───────────── ধাপ ৯: সাঈ — রাউন্ড ৬ (sec218–227, ১০টি) ─────────────
+  // ৬ = রাউন্ড ১-এর ৫, ৭ = রাউন্ড ১-এর ১, ৮ = রাউন্ড ১-এর ১২, ৯ = রাউন্ড ১-এর ১৩, ১০ = রাউন্ড ১-এর ৩ (হুবহু একই দোয়া)
+
+  static const _s9r6d1 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ. لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، صَدَقَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ. لَا إِلَهَ إِلَّا اللَّهُ، وَلَا نَعْبُدُ إِلَّا إِيَّاهُ، مُخْلِصِينَ لَهُ الدِّينَ وَلَوْ كَرِهَ الْكَافِرُونَ',
+    bn: 'আল্লাহ সবচেয়ে মহান, আল্লাহ সবচেয়ে মহান, আল্লাহ সবচেয়ে মহান, আর সব প্রশংসা আল্লাহরই। আল্লাহ ছাড়া কোনো ইলাহ নেই, তিনি একক। তিনি তাঁর প্রতিশ্রুতি পূর্ণ করেছেন, তাঁর বান্দাকে সাহায্য করেছেন এবং একাই (শত্রু) দলগুলোকে পরাজিত করেছেন। আল্লাহ ছাড়া কোনো ইলাহ নেই; আমরা একমাত্র তাঁরই ইবাদত করি, তাঁর জন্য দ্বীনকে একনিষ্ঠ করে, যদিও কাফিররা তা অপছন্দ করে।',
+    en: 'Allah is the Greatest; Allah is the Greatest; Allah is the Greatest, and all praise belongs to Allah. There is no deity except Allah alone. He fulfilled His promise, granted victory to His servant, and defeated the confederates by Himself. There is no deity except Allah; we worship only Him, sincerely devoting the religion to Him even if the disbelievers dislike it.',
+  );
+
+  static const _s9r6d2 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْهُدَى وَالتُّقَى وَالْعَفَافَ وَالْغِنَى. اللَّهُمَّ لَكَ الْحَمْدُ كَالَّذِي تَقُولُ، وَخَيْرًا مِمَّا نَقُولُ',
+    bn: 'হে আল্লাহ, আমি আপনার কাছে হিদায়াত, তাকওয়া, চারিত্রিক পবিত্রতা ও অমুখাপেক্ষিতা চাই। হে আল্লাহ, সব প্রশংসা আপনারই—যেমন আপনি বলেন, আর আমরা যা বলি তার চেয়েও উত্তমভাবে।',
+    en: 'O Allah, I ask You for guidance, piety, chastity, and sufficiency. O Allah, all praise is Yours as You say, and better than what we can say.',
+  );
+
+  static const _s9r6d3 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ رِضَاكَ وَالْجَنَّةَ، وَأَعُوذُ بِكَ مِنْ سَخَطِكَ وَالنَّارِ، وَمِمَّا يُقَرِّبُنِي إِلَيْهَا مِنْ قَوْلٍ أَوْ فِعْلٍ أَوْ عَمَلٍ',
+    bn: 'হে আল্লাহ, আমি আপনার কাছে আপনার সন্তুষ্টি ও জান্নাত চাই। আমি আপনার অসন্তোষ ও জাহান্নাম থেকে আশ্রয় চাই, এবং এমন প্রতিটি কথা, কাজ বা আমল থেকেও যা আমাকে জাহান্নামের কাছে নিয়ে যায়।',
+    en: 'O Allah, I ask You for Your pleasure and Paradise. I seek refuge in You from Your displeasure and the Fire, and from every word or deed that brings me near it.',
+  );
+
+  static const _s9r6d4 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ بِنُورِكَ اهْتَدَيْنَا، وَبِفَضْلِكَ اسْتَغْنَيْنَا، وَفِي كَنَفِكَ وَإِنْعَامِكَ وَعَطَائِكَ وَإِحْسَانِكَ',
+    bn: 'হে আল্লাহ, আপনার নূরেই আমরা হিদায়াত পেয়েছি, আপনার অনুগ্রহেই আমরা অমুখাপেক্ষী হয়েছি, এবং আমরা আপনার আশ্রয়, নিয়ামত, দান ও ইহসানের ছায়ায় আছি।',
+    en: 'O Allah, by Your light we are guided, through Your grace we are made self-sufficient, and we remain under Your protection, blessings, gifts, and kindness.',
+  );
+
+  static const _s9r6d5 = UmrahAudioMeaning(
+    arabic: 'أَصْبَحْنَا وَأَمْسَيْنَا، أَنْتَ الْأَوَّلُ فَلَا شَيْءَ قَبْلَكَ، وَالْآخِرُ فَلَا شَيْءَ بَعْدَكَ، وَالظَّاهِرُ فَلَا شَيْءَ فَوْقَكَ، وَالْبَاطِنُ فَلَا شَيْءَ دُونَكَ. نَعُوذُ بِكَ مِنَ الْفَلَسِ وَالْكَسَلِ وَعَذَابِ الْقَبْرِ وَفِتْنَةِ الْغِنَى، وَنَسْأَلُكَ الْفَوْزَ بِالْجَنَّةِ',
+    bn: 'আমরা সকাল ও সন্ধ্যায় উপনীত হয়েছি। আপনিই প্রথম, আপনার আগে কিছু নেই; আপনিই শেষ, আপনার পরে কিছু নেই; আপনিই প্রকাশ্য, আপনার ওপরে কিছু নেই; আপনিই গোপন, আপনার চেয়ে নিকটতর কিছু নেই। আমরা আপনার আশ্রয় চাই দারিদ্র্য, অলসতা, কবরের আযাব ও সম্পদের ফিতনা থেকে, এবং আপনার কাছে জান্নাতের মাধ্যমে সফলতা চাই।',
+    en: 'We have reached morning and evening. You are the First, with nothing before You; the Last, with nothing after You; the Manifest, with nothing above You; and the Hidden, with nothing beyond You. We seek refuge in You from poverty, laziness, the punishment of the grave, and the trial of wealth, and we ask You for success in attaining Paradise.',
+  );
+
+  static const _s9r6d6 = _s9r1d5;
+  static const _s9r6d7 = _s9r1d1;
+  static const _s9r6d8 = _s9r1d12;
+  static const _s9r6d9 = _s9r1d13;
+  static const _s9r6d10 = _s9r1d3;
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1017,6 +1056,17 @@ class UmrahAudioMeanings {
       214: _s9r5d12,
       215: _s9r5d13,
       216: _s9r5d14,
+      // রাউন্ড ৬: sec218–227
+      218: _s9r6d1,
+      219: _s9r6d2,
+      220: _s9r6d3,
+      221: _s9r6d4,
+      222: _s9r6d5,
+      223: _s9r6d6,
+      224: _s9r6d7,
+      225: _s9r6d8,
+      226: _s9r6d9,
+      227: _s9r6d10,
     },
   };
 

@@ -694,6 +694,51 @@ class UmrahAudioMeanings {
   static const _s9r2d10 = _s9r1d13;
   static const _s9r2d11 = _s9r1d3;
 
+  // ───────────── ধাপ ৯: সাঈ — রাউন্ড ৩ (sec179–189, ১১টি) ─────────────
+  // ১ = রাউন্ড ১-এর ১, ৪ = রাউন্ড ১-এর ৫, ৯ = রাউন্ড ১-এর ১২, ১০ = রাউন্ড ১-এর ১৩, ১১ = রাউন্ড ১-এর ৩ (হুবহু একই দোয়া)
+
+  static const _s9r3d2 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، وَلِلَّهِ الْحَمْدُ، رَبَّنَا أَتْمِمْ لَنَا نُورَنَا وَاغْفِرْ لَنَا إِنَّكَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
+    bn: 'আল্লাহ অতি মহান, আল্লাহ অতি মহান, আর সব প্রশংসা আল্লাহরই। হে আমাদের রব, আমাদের জন্য আমাদের নূর পূর্ণ করে দিন এবং আমাদের ক্ষমা করুন। নিশ্চয়ই আপনি সব কিছুর ওপর ক্ষমতাবান।',
+    en: 'Allah is great, Allah is great, and praise belongs to Allah; O Lord! Make our light perfect for us, and forgive us, truly You have power over all things.',
+  );
+
+  static const _s9r3d3 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْخَيْرَ كُلَّهُ عَاجِلَهُ وَآجِلَهُ وَأَسْتَغْفِرُكَ لِذَنْبِي وَأَسْأَلُكَ رَحْمَتَكَ يَا أَرْحَمَ الرَّاحِمِينَ',
+    bn: 'হে আল্লাহ, আমি আপনার কাছে সব কল্যাণ চাই—দ্রুত আসা ও পরে আসা সবই। আমি আমার গুনাহের জন্য আপনার কাছে ক্ষমা চাই এবং আপনার রহমত চাই, হে সর্বশ্রেষ্ঠ দয়ালু।',
+    en: 'O Allah! I ask You all that is good, present and future good, and I ask You to forgive me my sins, and I ask You Your mercy, O You most Merciful.',
+  );
+
+  static const _s9r3d5 = UmrahAudioMeaning(
+    arabic: 'رَبِّ زِدْنِي عِلْمًا، وَلَا تُزِغْ قَلْبِي بَعْدَ إِذْ هَدَيْتَنِي، وَهَبْ لِي مِنْ لَدُنْكَ رَحْمَةً، إِنَّكَ أَنْتَ الْوَهَّابُ',
+    bn: 'হে আমার রব, আমার জ্ঞান বাড়িয়ে দিন। আপনি আমাকে হিদায়াত দেওয়ার পর আমার অন্তরকে বক্র করবেন না, আর আপনার পক্ষ থেকে আমাকে রহমত দান করুন। নিশ্চয়ই আপনি মহাদাতা।',
+    en: 'My Lord, increase me in knowledge. Do not let my heart deviate after You have guided me, and grant me mercy from Yourself. Indeed, You are the Bestower.',
+  );
+
+  static const _s9r3d6 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ عَافِنِي فِي سَمْعِي وَبَصَرِي، لَا إِلَهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَهَ إِلَّا أَنْتَ، سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ',
+    bn: 'হে আল্লাহ, আমার শ্রবণশক্তি ও দৃষ্টিশক্তিতে আমাকে নিরাপদে রাখুন; আপনি ছাড়া কোনো ইলাহ নেই। হে আল্লাহ, আমি কবরের আযাব থেকে আপনার আশ্রয় চাই; আপনি ছাড়া কোনো ইলাহ নেই। আপনি পবিত্র; নিশ্চয়ই আমি জালিমদের অন্তর্ভুক্ত ছিলাম।',
+    en: 'O Allah, preserve my hearing and my sight; there is no deity except You. O Allah, I seek refuge in You from the punishment of the grave; there is no deity except You. Glory be to You; indeed, I have been among the wrongdoers.',
+  );
+
+  static const _s9r3d7 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ',
+    bn: 'হে আল্লাহ, আমি কুফর ও দারিদ্র্য থেকে আপনার আশ্রয় চাই।',
+    en: 'O Allah! I take refuge in You from disbelief and poverty.',
+  );
+
+  static const _s9r3d8 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ إِنِّي أَعُوذُ بِرِضَاكَ مِنْ سَخَطِكَ، وَبِمُعَافَاتِكَ مِنْ عُقُوبَتِكَ، وَأَعُوذُ بِكَ مِنْكَ، لَا أُحْصِي ثَنَاءً عَلَيْكَ، أَنْتَ كَمَا أَثْنَيْتَ عَلَى نَفْسِكَ، فَلَكَ الْحَمْدُ حَتَّى تَرْضَى',
+    bn: 'হে আল্লাহ, আমি আপনার সন্তুষ্টির মাধ্যমে আপনার অসন্তোষ থেকে, আপনার ক্ষমার মাধ্যমে আপনার শাস্তি থেকে আশ্রয় চাই, আর আপনার কাছ থেকে আপনারই কাছে আশ্রয় চাই। আমি আপনার প্রশংসা পুরোপুরি গুনে শেষ করতে পারি না; আপনি তেমনই, যেমন আপনি নিজের প্রশংসা করেছেন। তাই সব প্রশংসা আপনারই, যতক্ষণ না আপনি সন্তুষ্ট হন।',
+    en: 'O Allah, I seek refuge in Your pleasure from Your anger, in Your pardon from Your punishment, and in You from You. I cannot praise You sufficiently; You are as You have praised Yourself. All praise is Yours until You are pleased.',
+  );
+
+  static const _s9r3d1 = _s9r1d1;
+  static const _s9r3d4 = _s9r1d5;
+  static const _s9r3d9 = _s9r1d12;
+  static const _s9r3d10 = _s9r1d13;
+  static const _s9r3d11 = _s9r1d3;
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -840,6 +885,18 @@ class UmrahAudioMeanings {
       175: _s9r2d9,
       176: _s9r2d10,
       177: _s9r2d11,
+      // রাউন্ড ৩: sec179–189
+      179: _s9r3d1,
+      180: _s9r3d2,
+      181: _s9r3d3,
+      182: _s9r3d4,
+      183: _s9r3d5,
+      184: _s9r3d6,
+      185: _s9r3d7,
+      186: _s9r3d8,
+      187: _s9r3d9,
+      188: _s9r3d10,
+      189: _s9r3d11,
     },
   };
 

@@ -562,7 +562,6 @@ class UmrahAudioMeanings {
 
   // ───────────── ধাপ ৯: সাঈর ৭ চক্কর — রাউন্ড ১ ─────────────
   // ফাইল: রাউন্ড ১ = sec152–sec165 (১৪টি)। ১৪ নম্বর দোয়া ৩ নম্বরের হুবহু একই।
-  // (রাউন্ড ৭-এর ফাইলের sec নম্বর পেলে এখানে নিচে যোগ করা হবে; দোয়া একই হলে এই _s9r1d… গুলোই আবার ব্যবহার হবে)
 
   static const _s9r1d1 = UmrahAudioMeaning(
     arabic: 'رَبِّ اغْفِرْ وَارْحَمْ، وَأَنْتَ الْأَعَزُّ الْأَكْرَمُ',
@@ -886,6 +885,48 @@ class UmrahAudioMeanings {
   static const _s9r6d9 = _s9r1d13;
   static const _s9r6d10 = _s9r1d3;
 
+  // ───────────── ধাপ ৯: সাঈ — রাউন্ড ৭ (sec229–241, ১৩টি) ─────────────
+  // ১ = রাউন্ড ১-এর ১, ৪ = রাউন্ড ১-এর ৫, ৭ = রাউন্ড ১-এর ৮, ৮ = রাউন্ড ১-এর ৯, ৯ = রাউন্ড ১-এর ১০, ১১ = রাউন্ড ১-এর ১২, ১২ = রাউন্ড ১-এর ১৩, ১৩ = রাউন্ড ১-এর ৩ (হুবহু একই দোয়া)
+
+  static const _s9r7d2 = UmrahAudioMeaning(
+    arabic: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ كَبِيرًا، وَالْحَمْدُ لِلَّهِ كَثِيرًا',
+    bn: 'আল্লাহ অতি মহান, আল্লাহ অতি মহান, আল্লাহ অতি মহান, অত্যন্ত মহান; আর আল্লাহর জন্য অজস্র প্রশংসা।',
+    en: 'Allah is great, Allah is great, Allah is great and abundant praise belongs to Allah.',
+  );
+
+  static const _s9r7d3 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ حَبِّبْ إِلَيَّ الْإِيمَانَ، وَزَيِّنْهُ فِي قَلْبِي، وَكَرِّهْ إِلَيَّ الْكُفْرَ وَالْفُسُوقَ وَالْعِصْيَانَ، وَاجْعَلْنِي مِنَ الرَّاشِدِينَ',
+    bn: 'হে আল্লাহ, ঈমানকে আমার কাছে প্রিয় করে দিন এবং আমার অন্তরে তা সুশোভিত করে দিন। কুফর, পাপাচার ও অবাধ্যতাকে আমার কাছে ঘৃণিত করে দিন এবং আমাকে সঠিক পথপ্রাপ্তদের অন্তর্ভুক্ত করুন।',
+    en: 'O Allah, make faith beloved to me and beautify it in my heart; make disbelief, wickedness, and disobedience hateful to me; and make me among the rightly guided.',
+  );
+
+  static const _s9r7d5 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ اخْتِمْ بِالْخَيْرَاتِ آجَالَنَا، وَحَقِّقْ بِفَضْلِكَ آمَالَنَا، وَسَهِّلْ لِبُلُوغِ رِضَاكَ سُبُلَنَا، وَحَسِّنْ فِي جَمِيعِ الْأَحْوَالِ أَعْمَالَنَا',
+    bn: 'হে আল্লাহ, কল্যাণের মাধ্যমে আমাদের জীবনের সমাপ্তি ঘটান, আপনার অনুগ্রহে আমাদের আশাগুলো পূর্ণ করুন, আপনার সন্তুষ্টি পর্যন্ত পৌঁছানোর পথগুলো আমাদের জন্য সহজ করে দিন, এবং সব অবস্থায় আমাদের আমলকে সুন্দর করে দিন।',
+    en: 'O Allah! Terminate our life in righteous deeds, and in Your grace make our wishes true, and smooth our ways to reach Your satisfaction, and in all states improve our deeds.',
+  );
+
+  static const _s9r7d6 = UmrahAudioMeaning(
+    arabic: 'يَا مُنْقِذَ الْغَرْقَى، يَا مُنْجِيَ الْهَلْكَى، يَا شَاهِدَ كُلِّ نَجْوَى، يَا مُنْتَهَى كُلِّ شَكْوَى، يَا قَدِيمَ الْإِحْسَانِ، يَا دَائِمَ الْمَعْرُوفِ، يَا مَنْ لَا غِنَى بِشَيْءٍ عَنْهُ، وَلَا بُدَّ لِكُلِّ شَيْءٍ مِنْهُ، يَا مَنْ رِزْقُ كُلِّ شَيْءٍ عَلَيْهِ، وَمَصِيرُ كُلِّ شَيْءٍ إِلَيْهِ',
+    bn: 'হে ডুবন্তদের উদ্ধারকারী, হে ধ্বংসোন্মুখদের রক্ষাকারী, হে প্রতিটি গোপন কথার সাক্ষী, হে প্রতিটি অভিযোগের শেষ আশ্রয়, হে চিরন্তন অনুগ্রহকারী, হে চিরস্থায়ী দানশীল, হে সেই সত্তা যাঁর থেকে কোনো কিছু অমুখাপেক্ষী নয় এবং প্রতিটি জিনিসের জন্য যিনি অপরিহার্য, হে সেই সত্তা যাঁর ওপর প্রতিটি জিনিসের রিযিকের দায়িত্ব এবং প্রতিটি জিনিসের প্রত্যাবর্তন যাঁর কাছেই।',
+    en: 'O You Who rescue the drowning and save the perishing, O You Who witness all whispers, and to Whom all complaints are made, O You Whose bounty is ancient, and Whose beneficence is endless, O You of Whom nothing can be independent, and every thing is dependent on You, Who sustain all, and the return of every thing is to You.',
+  );
+
+  static const _s9r7d10 = UmrahAudioMeaning(
+    arabic: 'بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ',
+    bn: 'আল্লাহর নামে, আর রাসূলুল্লাহর ওপর দরুদ ও সালাম। হে আল্লাহ, আমি আপনার কাছে আপনার অনুগ্রহ প্রার্থনা করি।',
+    en: 'In the name of Allah, and blessings and peace be upon the Messenger of Allah. O Allah, I ask You for Your bounty.',
+  );
+
+  static const _s9r7d1 = _s9r1d1;
+  static const _s9r7d4 = _s9r1d5;
+  static const _s9r7d7 = _s9r1d8;
+  static const _s9r7d8 = _s9r1d9;
+  static const _s9r7d9 = _s9r1d10;
+  static const _s9r7d11 = _s9r1d12;
+  static const _s9r7d12 = _s9r1d13;
+  static const _s9r7d13 = _s9r1d3;
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1067,6 +1108,20 @@ class UmrahAudioMeanings {
       225: _s9r6d8,
       226: _s9r6d9,
       227: _s9r6d10,
+      // রাউন্ড ৭: sec229–241
+      229: _s9r7d1,
+      230: _s9r7d2,
+      231: _s9r7d3,
+      232: _s9r7d4,
+      233: _s9r7d5,
+      234: _s9r7d6,
+      235: _s9r7d7,
+      236: _s9r7d8,
+      237: _s9r7d9,
+      238: _s9r7d10,
+      239: _s9r7d11,
+      240: _s9r7d12,
+      241: _s9r7d13,
     },
   };
 

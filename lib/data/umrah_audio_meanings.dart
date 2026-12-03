@@ -1085,6 +1085,60 @@ class UmrahAudioMeanings {
     en: 'Grant me a drink from the Pool of al-Kawthar.',
   );
 
+  static const _s11d27 = UmrahAudioMeaning(
+    arabic: 'سَهِّلْ لِي عُبُورِي عَلَى الصِّرَاطِ وَالْقَنْطَرَةِ',
+    bn: 'সিরাত ও কানতারা পার হওয়া আমার জন্য সহজ করে দিন।',
+    en: 'Make my crossing of the Sirat and the Qantarah easy.',
+  );
+
+  static const _s11d28 = UmrahAudioMeaning(
+    arabic: 'تَفَضَّلْ عَلَيَّ يَا رَبِّ بِفَضْلِكَ الْأَعْظَمِ، وَارْزُقْنِي رُؤْيَتَكَ فِي الْآخِرَةِ',
+    bn: 'হে আমার রব, আপনার মহান অনুগ্রহে আমার প্রতি দয়া করুন এবং আখিরাতে আপনার দর্শন লাভের সৌভাগ্য দান করুন।',
+    en: 'My Lord, favor me with the supreme bliss of seeing You in the Hereafter.',
+  );
+
+  static const _s11d29 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ حَصِّنِ الْمَحَبَّةَ وَالرَّحْمَةَ وَالْبَرَكَةَ بَيْنِي وَبَيْنَ زَوْجِي، وَزِدْهَا مِنْ فَضْلِكَ طِوَالَ حَيَاتِنَا',
+    bn: 'হে আল্লাহ, আমার ও আমার জীবনসঙ্গীর মধ্যকার ভালোবাসা, দয়া ও বরকত সুরক্ষিত রাখুন এবং আপনার অনুগ্রহে আমাদের সারা জীবন তা বাড়িয়ে দিন।',
+    en: 'O Allah, protect and increase the love, mercy, and blessings between my spouse and me throughout our lives.',
+  );
+
+  static const _s11d30 = UmrahAudioMeaning(
+    arabic: 'حَسِّنْ أَخْلَاقَنَا تِجَاهَ بَعْضِنَا بَعْضًا',
+    bn: 'আমাদের একে অপরের প্রতি আমাদের আচরণ ও চরিত্র সুন্দর করে দিন।',
+    en: 'Improve our conduct toward one another.',
+  );
+
+  static const _s11d31 = UmrahAudioMeaning(
+    arabic: 'جَازِ زَوْجِي أَوْ زَوْجَتِي خَيْرَ جَزَائِكَ عَلَى كِفَاحِهِ أَوْ كِفَاحِهَا لِصَالِحِ عَائِلَتِنَا',
+    bn: 'আমাদের পরিবারের কল্যাণে আমার স্বামী বা স্ত্রীর পরিশ্রম ও সংগ্রামের জন্য তাকে আপনার উত্তম প্রতিদান দিন।',
+    en: 'Grant my spouse Your best reward for striving for our family.',
+  );
+
+  static const _s11d32 = UmrahAudioMeaning(
+    arabic: 'اجْعَلْ قُرْآنَكَ وَأَوَامِرَكَ مُرْشِدَنَا فِي كُلِّ أُمُورِنَا',
+    bn: 'আপনার কুরআন ও আপনার আদেশসমূহকে আমাদের সব কাজে পথপ্রদর্শক বানিয়ে দিন।',
+    en: "Make the Qur'an and Your commands our guide in every matter.",
+  );
+
+  static const _s11d33 = UmrahAudioMeaning(
+    arabic: 'قَوِّنَا مَعًا عَلَى الْقِيَامِ بِأُمُورِ دِينِنَا',
+    bn: 'আমাদের দ্বীনের কাজগুলো পালনে আমাদের উভয়কে একসাথে শক্তি দান করুন।',
+    en: 'Strengthen us together in practicing our religion.',
+  );
+
+  static const _s11d34 = UmrahAudioMeaning(
+    arabic: 'أَدْخِلْنَا مَعًا فِي رَحْمَتِكَ، وَاجْمَعْنَا فِي جَنَّةِ الْفِرْدَوْسِ',
+    bn: 'আমাদের উভয়কে একসাথে আপনার রহমতে প্রবেশ করান এবং জান্নাতুল ফিরদাউসে আমাদের একত্র করুন।',
+    en: 'Admit us together into Your mercy and unite us in Jannat al-Firdaws.',
+  );
+
+  static const _s11d35 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ أَعِنَّا بِقُوَّةٍ فِي الْجَسَدِ وَالنَّفْسِ لِنَكُونَ أَبَوَيْنِ صَالِحَيْنِ وَقُدْوَةً صَالِحَةً لِذُرِّيَّتِنَا',
+    bn: 'হে আল্লাহ, শরীর ও মনের শক্তি দিয়ে আমাদের সাহায্য করুন, যেন আমরা সৎ পিতা-মাতা হতে পারি এবং আমাদের সন্তানদের জন্য উত্তম আদর্শ হতে পারি।',
+    en: 'O Allah, grant us physical and emotional strength to be good parents and role models for our children.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1308,6 +1362,15 @@ class UmrahAudioMeanings {
       268: _s11d24,
       269: _s11d25,
       270: _s11d26,
+      271: _s11d27,
+      272: _s11d28,
+      273: _s11d29,
+      274: _s11d30,
+      275: _s11d31,
+      276: _s11d32,
+      277: _s11d33,
+      278: _s11d34,
+      279: _s11d35,
     },
   };
 

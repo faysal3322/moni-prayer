@@ -8,6 +8,7 @@ import '../data/umrah_audio_meanings.dart';
 import '../utils/app_language.dart';
 import '../utils/app_theme.dart';
 import '../utils/umrah_audio_helper.dart';
+import '../utils/umrah_text_prefs.dart';
 import 'umrah_widgets.dart';
 
 /// ধাপের অডিও তালিকা — ফোনের Music/Umrah MP3/<ধাপ নম্বর …> ফোল্ডার থেকে চলে।
@@ -46,6 +47,10 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
   final Set<String> _open = {}; // খোলা সেকশন (সব-সেকশন মোডে)
   bool _cardOpen = false; // সাধারণ ধাপে পুরো অডিও তালিকা খোলা কি না (ডিফল্ট বন্ধ)
 
+  // প্রতিটি অডিও সারির নিজস্ব key — চলমান সারিতে অটো-স্ক্রল করার জন্য
+  final Map<int, GlobalKey> _rowKeys = {};
+  GlobalKey _keyFor(int i) => _rowKeys.putIfAbsent(i, () => GlobalKey());
+
   bool get _bn => widget.lang.isBn;
 
   /// সাব-ফোল্ডার ছাড়া সাধারণ ধাপ (সব ফাইল সরাসরি ধাপের ফোল্ডারে)
@@ -66,7 +71,13 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
     _subs.add(_player.durationStream.listen((d) {
       if (mounted) setState(() => _dur = d ?? Duration.zero);
     }));
+    UmrahTextPrefs.changes.addListener(_onPrefsChanged);
+    UmrahTextPrefs.ensureLoaded();
     _load();
+  }
+
+  void _onPrefsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -86,6 +97,7 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
 
   @override
   void dispose() {
+    UmrahTextPrefs.changes.removeListener(_onPrefsChanged);
     for (final s in _subs) {
       s.cancel();
     }
@@ -144,6 +156,7 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
         _dur = Duration.zero;
         _error = null;
       });
+      _followRow(i); // নতুন অডিও শুরু হলে স্ক্রিন ওই সারিতে নিয়ে যান
       await _player.setFilePath(_files[i].path);
       _player.play();
     } catch (e) {
@@ -151,6 +164,31 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
         setState(() => _error = _t('অডিও চালানো যায়নি', 'Could not play audio'));
       }
     }
+  }
+
+  /// চলমান অডিওর সারি স্ক্রিনে পুরো দেখা না গেলে ধীরে ধীরে স্ক্রল করে সেখানে নিয়ে
+  /// যায় (অটো-প্লেতে পরের অডিওতে গেলে, বা সব-চালাও বাটনে)। সারি আগে থেকেই পুরো
+  /// দেখা গেলে স্ক্রিন নড়ে না, তাই হাতে ট্যাপ করলে লাফিয়ে সরে যায় না।
+  void _followRow(int i) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _current != i) return;
+      final ctx = _rowKeys[i]?.currentContext;
+      if (ctx == null) return; // তালিকা বন্ধ থাকলে সারি আঁকা নেই
+      final scrollable = Scrollable.maybeOf(ctx);
+      final box = ctx.findRenderObject();
+      final viewport = scrollable?.context.findRenderObject();
+      if (box is RenderBox && viewport is RenderBox && viewport.hasSize) {
+        final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+        final bottom = top + box.size.height;
+        if (top >= 0 && bottom <= viewport.size.height) return;
+      }
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.06,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   /// একটি শেষ হলে একই গুচ্ছের পরেরটি নিজে থেকে চলবে
@@ -198,6 +236,8 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
                   ),
                 ),
               ),
+              if (!_loading && !_noPermission && _files.isNotEmpty)
+                _optionsButton(),
               if (!_loading && !_noPermission && _flat) ...[
                 // সব অডিও একটার পর একটা চালানোর বাটন
                 InkWell(
@@ -339,6 +379,105 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
     return isTawaf ? 'Tawaf round $n' : "Sa'i lap $n";
   }
 
+  Widget _optionsButton() => IconButton(
+        tooltip: _t('দোয়া দেখানোর অপশন', 'Dua display options'),
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        icon: Icon(Icons.tune, size: 22, color: AppTheme.soft),
+        onPressed: _openDisplayOptions,
+      );
+
+  /// আরবি / বাংলা অর্থ / ইংরেজি অর্থ — কোনটি দেখাবে তা ব্যবহারকারী নিজে বেছে নেবে।
+  void _openDisplayOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SafeArea(
+        child: ValueListenableBuilder<int>(
+          valueListenable: UmrahTextPrefs.changes,
+          builder: (_, __, ___) {
+            final ar = UmrahTextPrefs.showArabic();
+            final bn = UmrahTextPrefs.showBn(_bn);
+            final en = UmrahTextPrefs.showEn(_bn);
+
+            Widget option(String label, bool value, ValueChanged<bool> onChanged) {
+              return SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: kUmrahGreen,
+                title: Text(
+                  label,
+                  style: TextStyle(color: AppTheme.textPrimary, fontSize: 15.5),
+                ),
+                value: value,
+                onChanged: onChanged,
+              );
+            }
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _t('দোয়া দেখানোর অপশন', 'Dua display options'),
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _t('অডিওর নিচে যা যা দেখতে চান সেগুলো চালু রাখুন।',
+                        'Keep on what you want to see under each audio.'),
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13.5,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  option(
+                    _t('আরবি দোয়া', 'Arabic dua'),
+                    ar,
+                    (v) => UmrahTextPrefs.save(arabic: v, bn: bn, en: en),
+                  ),
+                  option(
+                    _t('বাংলা অর্থ', 'Bengali meaning'),
+                    bn,
+                    (v) => UmrahTextPrefs.save(arabic: ar, bn: v, en: en),
+                  ),
+                  option(
+                    _t('ইংরেজি অর্থ', 'English meaning'),
+                    en,
+                    (v) => UmrahTextPrefs.save(arabic: ar, bn: bn, en: v),
+                  ),
+                  if (!ar && !bn && !en)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        _t('সবগুলো বন্ধ থাকলে শুধু অডিও দেখাবে।',
+                            'With everything off, only the audio is shown.'),
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _playCircle(bool playing) => Container(
         width: 40,
         height: 40,
@@ -380,8 +519,14 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
     );
   }
 
-  /// অডিওর নিচে আরবি দোয়া + ভাষা অনুযায়ী (বাংলা/ইংরেজি) অর্থ
+  /// অডিওর নিচে আরবি দোয়া ও বাংলা/ইংরেজি অর্থ — ব্যবহারকারীর বেছে নেওয়া অপশন অনুযায়ী
+  /// (তিনটিই বন্ধ থাকলে কিছুই দেখায় না)।
   Widget _meaning(int i) {
+    final showAr = UmrahTextPrefs.showArabic();
+    final showBn = UmrahTextPrefs.showBn(_bn);
+    final showEn = UmrahTextPrefs.showEn(_bn);
+    if (!showAr && !showBn && !showEn) return const SizedBox.shrink();
+
     // এই ফাইলটি ধাপের কত নম্বর ফাইল (ধাপের সব গুচ্ছ ধরে)
     final m = UmrahAudioMeanings.find(
       widget.stepNo,
@@ -389,6 +534,45 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
       i,
     );
     if (m == null) return const SizedBox.shrink();
+
+    final parts = <Widget>[];
+    if (showAr && m.arabic.isNotEmpty) {
+      parts.add(
+        SizedBox(
+          width: double.infinity,
+          child: Text(
+            m.arabic,
+            textAlign: TextAlign.right,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: 'ScheherazadeNew',
+              fontSize: 22,
+              height: 1.9,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+        ),
+      );
+    }
+    for (final text in [
+      if (showBn) m.bn,
+      if (showEn) m.en,
+    ]) {
+      if (text.isEmpty) continue;
+      if (parts.isNotEmpty) parts.add(const SizedBox(height: 8));
+      parts.add(
+        Text(
+          text,
+          style: TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: 14,
+            height: 1.55,
+          ),
+        ),
+      );
+    }
+    if (parts.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
       child: Column(
@@ -396,29 +580,7 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
         children: [
           Divider(height: 1, color: AppTheme.divider),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: Text(
-              m.arabic,
-              textAlign: TextAlign.right,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: 'ScheherazadeNew',
-                fontSize: 22,
-                height: 1.9,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _bn ? m.bn : m.en,
-            style: TextStyle(
-              color: AppTheme.textSecondary,
-              fontSize: 14,
-              height: 1.55,
-            ),
-          ),
+          ...parts,
         ],
       ),
     );
@@ -431,6 +593,7 @@ class _UmrahAudioCardState extends State<UmrahAudioCard> {
     final posMs = _pos.inMilliseconds.clamp(0, maxMs.toInt()).toDouble();
 
     return Container(
+      key: _keyFor(i),
       margin: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(
         color: active ? kUmrahGreen.withOpacity(0.10) : Colors.transparent,

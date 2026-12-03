@@ -1253,6 +1253,78 @@ class UmrahAudioMeanings {
     en: 'Grant them peace in the Barzakh until they meet You.',
   );
 
+  static const _s11d55 = UmrahAudioMeaning(
+    arabic: 'نَجِّنَا مِنْ فِتْنَةِ الدَّجَّالِ وَيَأْجُوجَ وَمَأْجُوجَ وَفِتَنِ الْيَوْمِ الْآخِرِ',
+    bn: 'আমাদের দাজ্জালের ফিতনা, ইয়াজুজ-মাজুজ এবং আখিরাতের দিনের সব ফিতনা থেকে রক্ষা করুন।',
+    en: 'Save us from the trials of the Dajjal, Gog and Magog, and from the trials of the Last Day.',
+  );
+
+  static const _s11d56 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ ارْزُقْ عَائِلَتِي وَأَصْدِقَائِي الْمُنْتَظِرِينَ نِعْمَةَ الْأَطْفَالِ',
+    bn: 'হে আল্লাহ, আমার পরিবারের সদস্য ও বন্ধুদের, যারা সন্তানের নেয়ামতের অপেক্ষায় আছে, তাদের সন্তান দান করুন।',
+    en: 'O Allah, bless my family members and friends who are waiting for the gift of children.',
+  );
+
+  static const _s11d57 = UmrahAudioMeaning(
+    arabic: 'وَحِّدْ قُلُوبَ رِفَاقِي فِي الدُّنْيَا السَّاعِينَ لِرِضَاكَ، وَقَوِّ أُخُوَّتَنَا',
+    bn: 'দুনিয়াতে আপনার সন্তুষ্টির জন্য চেষ্টাকারী আমার সঙ্গীদের অন্তর এক করে দিন এবং আমাদের ভ্রাতৃত্বের বন্ধন মজবুত করুন।',
+    en: 'Unite the hearts of my companions who strive for Your sake, and strengthen our brotherhood and sisterhood.',
+  );
+
+  static const _s11d58 = UmrahAudioMeaning(
+    arabic: 'وَحِّدْ قُلُوبَ كُلِّ مَنْ يَمُرُّ بِصُعُوبَاتٍ عَائِلِيَّةٍ أَوْ زَوْجِيَّةٍ',
+    bn: 'পারিবারিক বা দাম্পত্য সমস্যায় থাকা সবার অন্তর এক করে দিন (তাদের মধ্যে মিল ও ভালোবাসা দিন)।',
+    en: 'Unite the hearts of everyone experiencing family or marital difficulties.',
+  );
+
+  static const _s11d59 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ ارْزُقِ الْمَرْضَى شِفَاءَكَ الَّذِي لَا يُغَادِرُ سَقَمًا',
+    bn: 'হে আল্লাহ, অসুস্থদের আপনার সেই শিফা (আরোগ্য) দান করুন, যা কোনো রোগ বাকি রাখে না।',
+    en: 'O Allah, grant the sick a cure that leaves no illness behind.',
+  );
+
+  static const _s11d60 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ احْفَظْ إِخْوَتِي وَأَخَوَاتِي فِي مَنَاطِقِ الْحُرُوبِ مِنَ الِاضْطِهَادِ وَالِاغْتِصَابِ وَالذَّبْحِ وَالْخِزْيِ، وَخَفِّفْ مُعَانَاتَهُمْ وَارْفَعْ دَرَجَاتِهِمْ',
+    bn: 'হে আল্লাহ, যুদ্ধকবলিত এলাকায় থাকা আমার ভাই-বোনদের নির্যাতন, ধর্ষণ, হত্যাযজ্ঞ ও লাঞ্ছনা থেকে রক্ষা করুন, তাদের কষ্ট লাঘব করুন এবং তাদের মর্যাদা উঁচু করে দিন।',
+    en: 'O Allah, protect my brothers and sisters in war zones from persecution, sexual violence, slaughter, and humiliation. Ease their suffering and raise their ranks.',
+  );
+
+  static const _s11d61 = UmrahAudioMeaning(
+    arabic: 'أَسْقِطْ أُولَئِكَ الظَّالِمِينَ كَمَا أَسْقَطْتَ فِرْعَوْنَ',
+    bn: 'সেই জালিমদের পতন ঘটান, যেভাবে আপনি ফিরআউনের পতন ঘটিয়েছিলেন।',
+    en: 'Bring down those oppressors as You brought down Pharaoh.',
+  );
+
+  static const _s11d62 = UmrahAudioMeaning(
+    arabic: 'خَفِّفْ عَنِ الْمَحْرُومِينَ وَالْمَهْمُومِينَ وَالْمَظْلُومِينَ وَالْمَدِينِينَ',
+    bn: 'বঞ্চিত, দুশ্চিন্তাগ্রস্ত, নির্যাতিত ও ঋণগ্রস্তদের কষ্ট দূর করে স্বস্তি দিন।',
+    en: 'Bring relief to the deprived, distressed, oppressed, and indebted.',
+  );
+
+  static const _s11d63 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ اسْتَجِبْ دُعَاءَنَا فِي رَمَضَانَ هَذَا',
+    bn: 'হে আল্লাহ, এই রমজানে আমাদের দোয়া কবুল করুন।',
+    en: 'O Allah, answer our supplications in this Ramadan.',
+  );
+
+  static const _s11d64 = UmrahAudioMeaning(
+    arabic: 'إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ',
+    bn: 'নিশ্চয়ই আপনিই সর্বশ্রোতা, সর্বজ্ঞ।',
+    en: 'Indeed, You are the All-Hearing, the All-Knowing.',
+  );
+
+  static const _s11d65 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ أَجْمَعِينَ',
+    bn: 'হে আল্লাহ, আমাদের নেতা মুহাম্মাদ ﷺ এবং তাঁর পরিবার ও সমস্ত সাহাবির ওপর রহমত, শান্তি ও বরকত বর্ষণ করুন।',
+    en: 'O Allah, send Your blessings, peace, and grace upon our master Muhammad and upon all his family and Companions.',
+  );
+
+  static const _s11d66 = UmrahAudioMeaning(
+    arabic: 'آمِينَ يَا رَبَّ الْعَالَمِينَ',
+    bn: 'আমীন, হে বিশ্বজগতের প্রতিপালক।',
+    en: 'Amen, Lord of all worlds.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1504,6 +1576,18 @@ class UmrahAudioMeanings {
       296: _s11d52,
       297: _s11d53,
       298: _s11d54,
+      299: _s11d55,
+      300: _s11d56,
+      301: _s11d57,
+      302: _s11d58,
+      303: _s11d59,
+      304: _s11d60,
+      305: _s11d61,
+      306: _s11d62,
+      307: _s11d63,
+      308: _s11d64,
+      309: _s11d65,
+      310: _s11d66,
     },
   };
 

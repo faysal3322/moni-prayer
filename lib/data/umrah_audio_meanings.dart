@@ -1139,6 +1139,120 @@ class UmrahAudioMeanings {
     en: 'O Allah, grant us physical and emotional strength to be good parents and role models for our children.',
   );
 
+  static const _s11d36 = UmrahAudioMeaning(
+    arabic: 'احْفَظْ ذُرِّيَّتَنَا مِنْ آثَارِ أَخْطَائِنَا فِي حَيَاتِهِمْ',
+    bn: 'আমাদের সন্তানদের জীবনে আমাদের ভুলত্রুটির কুপ্রভাব থেকে তাদের রক্ষা করুন।',
+    en: 'Protect our children from the effects of our mistakes in their lives.',
+  );
+
+  static const _s11d37 = UmrahAudioMeaning(
+    arabic: 'اجْعَلْ أَبْنَاءَنَا قُرَّةَ أَعْيُنٍ لَنَا، وَاجْعَلْهُمْ ثَوَابًا جَارِيًا لِي وَلِزَوْجِي',
+    bn: 'আমাদের সন্তানদের আমাদের চোখের শীতলতা বানিয়ে দিন এবং আমার ও আমার জীবনসঙ্গীর জন্য তাদের সদকায়ে জারিয়া (চলমান সওয়াবের উৎস) করে দিন।',
+    en: 'Make our children the comfort of our eyes and an ongoing source of reward for my spouse and me.',
+  );
+
+  static const _s11d38 = UmrahAudioMeaning(
+    arabic: 'اجْعَلْهُمْ مِنَ الْمُصْلِحِينَ وَالسَّاجِدِينَ لَكَ وَحْدَكَ',
+    bn: 'তাদের সংস্কারক এবং একমাত্র আপনার প্রতি সিজদাকারীদের অন্তর্ভুক্ত করুন।',
+    en: 'Make them reformers and among those who prostrate to You alone.',
+  );
+
+  static const _s11d39 = UmrahAudioMeaning(
+    arabic: 'احْمِ عَائِلَتِي مِنَ الشَّرِّ وَالْمَصَائِبِ وَالْحَسَدِ وَمِنْ شَيَاطِينِ الْإِنْسِ وَالْجِنِّ',
+    bn: 'আমার পরিবারকে অনিষ্ট, বিপদ-আপদ, হিংসা এবং মানুষ ও জিনের শয়তানদের থেকে রক্ষা করুন।',
+    en: 'Protect my family from evil, calamities, envy, and the devils among humankind and jinn.',
+  );
+
+  static const _s11d40 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ احْمِ أَبْنَاءَنَا مِنَ الْأَذَى وَالْمَرَضِ وَالْكُفْرِ وَالْحَرَامِ وَالدَّمَارِ',
+    bn: 'হে আল্লাহ, আমাদের সন্তানদের কষ্ট, অসুস্থতা, কুফর, হারাম এবং ধ্বংস থেকে রক্ষা করুন।',
+    en: 'O Allah, protect our children from harm, illness, disbelief, what is unlawful, and destruction.',
+  );
+
+  static const _s11d41 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْ ذُرِّيَّتَنَا الْفَلَاحَ فِي الدِّينِ وَالدُّنْيَا وَالْآخِرَةِ',
+    bn: 'আমাদের সন্তানদের দ্বীন, দুনিয়া ও আখিরাতে সফলতা দান করুন।',
+    en: 'Grant our children success in religion, this world, and the Hereafter.',
+  );
+
+  static const _s11d42 = UmrahAudioMeaning(
+    arabic: 'أَصْلِحْ لَنَا ذُرِّيَّتَنَا حَتَّى يَوْمِ الْقِيَامَةِ',
+    bn: 'কিয়ামত পর্যন্ত আমাদের বংশধরদের সংশোধন করে দিন (নেককার করে দিন)।',
+    en: 'Make our descendants righteous through the Day of Judgment.',
+  );
+
+  static const _s11d43 = UmrahAudioMeaning(
+    arabic: 'اجْمَعْ ذُرِّيَّتَنَا جَمِيعًا فِي جَنَّةِ الْفِرْدَوْسِ',
+    bn: 'আমাদের সমস্ত বংশধরকে জান্নাতুল ফিরদাউসে একত্র করুন।',
+    en: 'Unite our entire lineage in Jannat al-Firdaws.',
+  );
+
+  static const _s11d44 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ اجْعَلْ أَبْنَاءَنَا عَامِلِينَ لِدِينِكَ، حَافِظِينَ لِقُرْآنِكَ، دُعَاةً إِلَيْكَ، وَأَئِمَّةً وَعُلَمَاءَ وَشُهَدَاءَ',
+    bn: 'হে আল্লাহ, আমাদের সন্তানদের আপনার দ্বীনের খাদেম, আপনার কুরআনের হাফেজ, আপনার দিকে আহ্বানকারী এবং ইমাম, আলেম ও শহীদ বানিয়ে দিন।',
+    en: "Make our children servants of Your religion, memorizers of Your Qur'an, callers to You, imams, scholars, and martyrs.",
+  );
+
+  static const _s11d45 = UmrahAudioMeaning(
+    arabic: 'اجْعَلْهُمْ سَبَبًا لِدُخُولِنَا الْجَنَّةَ وَوِقَايَةً لَنَا مِنَ النَّارِ',
+    bn: 'তাদের আমাদের জান্নাতে প্রবেশের কারণ এবং জাহান্নামের আগুন থেকে আমাদের রক্ষার ঢাল বানিয়ে দিন।',
+    en: 'Make them a reason for our entrance into Paradise and a shield for us from the Fire.',
+  );
+
+  static const _s11d46 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ أَجِرْنِي وَأَهْلِي مِنَ النَّارِ، وَأَدْخِلْنَا جَنَّةَ الْفِرْدَوْسِ الْأَعْلَى دُونَ حِسَابٍ',
+    bn: 'হে আল্লাহ, আমাকে ও আমার পরিবারের সবাইকে জাহান্নামের আগুন থেকে রক্ষা করুন এবং বিনা হিসাবে আমাদের সর্বোচ্চ জান্নাতুল ফিরদাউসে প্রবেশ করান।',
+    en: 'O Allah, save me and my entire family from the Fire and admit us to the highest Firdaws without reckoning.',
+  );
+
+  static const _s11d47 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ يَا غَفَّارُ، اغْفِرْ لِأَهْلِي',
+    bn: 'হে আল্লাহ, হে পরম ক্ষমাশীল, আমার পরিবারকে ক্ষমা করে দিন।',
+    en: 'O Allah, the Ever-Forgiving, forgive my family.',
+  );
+
+  static const _s11d48 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ جَازِهِمَا خَيْرَ الْجَزَاءِ فِي الدُّنْيَا وَالْآخِرَةِ',
+    bn: 'হে আল্লাহ, তাদের উভয়কে দুনিয়া ও আখিরাতে সর্বোত্তম প্রতিদান দিন।',
+    en: 'Reward them with the greatest reward in this world and the Hereafter.',
+  );
+
+  static const _s11d49 = UmrahAudioMeaning(
+    arabic: 'ارْفَعْ دَرَجَاتِهِمَا وَارْزُقْهُمَا جَنَّةَ الْفِرْدَوْسِ، وَاجْعَلْنِي قُرَّةَ عَيْنٍ لَهُمَا فِي كِبَرِهِمَا',
+    bn: 'তাদের মর্যাদা উঁচু করে দিন, তাদের জান্নাতুল ফিরদাউস দান করুন এবং তাদের বার্ধক্যে আমাকে তাদের চোখের শীতলতা বানিয়ে দিন।',
+    en: 'Raise their ranks, grant them Jannat al-Firdaws, and make me a comfort to their eyes in their old age.',
+  );
+
+  static const _s11d50 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ ارْزُقْ إِخْوَتِي النَّجَاحَ فِي الدُّنْيَا وَالْآخِرَةِ',
+    bn: 'হে আল্লাহ, আমার ভাইবোনদের দুনিয়া ও আখিরাতে সফলতা দান করুন।',
+    en: 'O Allah, grant my siblings success in this world and the Hereafter.',
+  );
+
+  static const _s11d51 = UmrahAudioMeaning(
+    arabic: 'ارْفَعْ دَرَجَاتِ وَالِدَيْ زَوْجِي أَوْ زَوْجَتِي، وَشُيُوخِي، وَأُمَّتِي',
+    bn: 'আমার স্বামী বা স্ত্রীর পিতা-মাতার, আমার বয়োজ্যেষ্ঠ ও শিক্ষকদের এবং আমার উম্মাহর মর্যাদা উঁচু করে দিন।',
+    en: "Raise the ranks of my spouse's parents, my elders, and my Ummah.",
+  );
+
+  static const _s11d52 = UmrahAudioMeaning(
+    arabic: 'احْمِهِمْ مِنَ الْمَرَضِ وَصُعُوبَاتِ الشَّيْخُوخَةِ',
+    bn: 'তাদের অসুস্থতা ও বার্ধক্যের কষ্ট থেকে রক্ষা করুন।',
+    en: 'Protect them from illness and the hardships of old age.',
+  );
+
+  static const _s11d53 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ اغْفِرْ خَطَايَا مَوْتَى عَائِلَتِي وَمَوْتَى الْأُمَّةِ، صَغِيرِهِمْ وَكَبِيرِهِمْ',
+    bn: 'হে আল্লাহ, আমার পরিবারের মৃতদের এবং উম্মাহর মৃতদের— ছোট-বড় সবার গুনাহ ক্ষমা করে দিন।',
+    en: 'O Allah, forgive the sins of the deceased in my family and Ummah, young and old.',
+  );
+
+  static const _s11d54 = UmrahAudioMeaning(
+    arabic: 'أَنْزِلْ عَلَيْهِمُ السَّكِينَةَ فِي الْبَرْزَخِ حَتَّى يَلْقَوْكَ',
+    bn: 'বারযাখে তাদের ওপর প্রশান্তি নাযিল করুন, যতক্ষণ না তারা আপনার সাক্ষাৎ লাভ করে।',
+    en: 'Grant them peace in the Barzakh until they meet You.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1371,6 +1485,25 @@ class UmrahAudioMeanings {
       277: _s11d33,
       278: _s11d34,
       279: _s11d35,
+      280: _s11d36,
+      281: _s11d37,
+      282: _s11d38,
+      283: _s11d39,
+      284: _s11d40,
+      285: _s11d41,
+      286: _s11d42,
+      287: _s11d43,
+      288: _s11d44,
+      289: _s11d45,
+      290: _s11d46,
+      291: _s11d47,
+      292: _s11d48,
+      293: _s11d49,
+      294: _s11d50,
+      295: _s11d51,
+      296: _s11d52,
+      297: _s11d53,
+      298: _s11d54,
     },
   };
 

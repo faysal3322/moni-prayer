@@ -1031,6 +1031,60 @@ class UmrahAudioMeanings {
     en: 'Bless me with happiness in this world and the Hereafter, and protect me from sadness and depression.',
   );
 
+  static const _s11d18 = UmrahAudioMeaning(
+    arabic: 'وَتَفَضَّلْ عَلَيَّ بِتَزْكِيَةِ رُوحِي طِوَالَ حَيَاتِي',
+    bn: 'আর আমার সারা জীবন আমার রূহকে পরিশুদ্ধ করে আমার প্রতি অনুগ্রহ করুন।',
+    en: 'Purify my soul throughout my life.',
+  );
+
+  static const _s11d19 = UmrahAudioMeaning(
+    arabic: 'امْحُ حُبَّ الدُّنْيَا بِدَرَجَاتِهِ وَأَشْكَالِهِ مِنْ قَلْبِي',
+    bn: 'আমার অন্তর থেকে দুনিয়ার ভালোবাসা মুছে দিন— তার সব স্তর ও সব রূপসহ।',
+    en: 'Remove from my heart every degree and form of love for this worldly life.',
+  );
+
+  static const _s11d20 = UmrahAudioMeaning(
+    arabic: 'مُنَّ عَلَيَّ بِدَعْوَةٍ إِلَى بَيْتِكَ أَتَعَبَّدُ فِيهَا لَكَ',
+    bn: 'আপনার ঘরে আসার আমন্ত্রণ দিয়ে আমার প্রতি অনুগ্রহ করুন, যেন সেখানে আমি আপনার ইবাদত করতে পারি।',
+    en: 'Honor me with an invitation to Your House so that I may worship You there.',
+  );
+
+  static const _s11d21 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْنِي خَاتِمَةً حَسَنَةً',
+    bn: 'হে আমার রব, আমাকে উত্তম পরিণতি (হুসনুল খাতিমা) দান করুন।',
+    en: 'My Lord, grant me a good ending.',
+  );
+
+  static const _s11d22 = UmrahAudioMeaning(
+    arabic: 'حَبِّبْ إِلَى قَلْبِي لِقَاءَكَ',
+    bn: 'আমার অন্তরে আপনার সাক্ষাতের প্রতি ভালোবাসা ও আগ্রহ সৃষ্টি করে দিন।',
+    en: 'Make my heart long to meet You.',
+  );
+
+  static const _s11d23 = UmrahAudioMeaning(
+    arabic: 'اجْعَلْ قَبْرِي وَبَرْزَخِي بَرْدًا وَسَلَامًا',
+    bn: 'আমার কবর ও বারযাখের জীবনকে শীতল ও শান্তিময় করে দিন।',
+    en: 'Make my grave and my life in the Barzakh cool and peaceful.',
+  );
+
+  static const _s11d24 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْنِي ظِلَّ عَرْشِكَ يَوْمَ الْقِيَامَةِ',
+    bn: 'কিয়ামতের দিন আমাকে আপনার আরশের ছায়া দান করুন।',
+    en: 'Grant me the shade of Your Throne on the Day of Judgment.',
+  );
+
+  static const _s11d25 = UmrahAudioMeaning(
+    arabic: 'سَلِّمْنِي كِتَابِي بِيَمِينِي، وَثَقِّلْ مِيزَانِي بِالْحَسَنَاتِ',
+    bn: 'আমার আমলনামা আমার ডান হাতে দিন এবং নেক আমল দিয়ে আমার পাল্লা ভারী করে দিন।',
+    en: 'Place my record of deeds in my right hand and make my scale heavy with good deeds.',
+  );
+
+  static const _s11d26 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْنِي شَرْبَةً مِنْ حَوْضِ الْكَوْثَرِ',
+    bn: 'আমাকে হাউযে কাউসার থেকে এক ঢোক পান করার সৌভাগ্য দান করুন।',
+    en: 'Grant me a drink from the Pool of al-Kawthar.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1245,6 +1299,15 @@ class UmrahAudioMeanings {
       259: _s11d15,
       260: _s11d16,
       261: _s11d17,
+      262: _s11d18,
+      263: _s11d19,
+      264: _s11d20,
+      265: _s11d21,
+      266: _s11d22,
+      267: _s11d23,
+      268: _s11d24,
+      269: _s11d25,
+      270: _s11d26,
     },
   };
 

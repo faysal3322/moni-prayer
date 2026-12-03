@@ -927,6 +927,110 @@ class UmrahAudioMeanings {
   static const _s9r7d12 = _s9r1d13;
   static const _s9r7d13 = _s9r1d3;
 
+  // ───────────── ধাপ ১১: ওমরাহ সম্পন্নের দোয়া (sec245–310, ৬৬টি) ─────────────
+
+  static const _s11d1 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ أَنْتَ رَبِّي، عُدْتُ إِلَيْكَ تَائِبًا خَاضِعًا، أَرْجُوكَ أَنْ تَعْفُوَ عَنْ ذُنُوبِي عَفْوًا لَا يَتْرُكُ لَهَا أَثَرًا',
+    bn: 'হে আল্লাহ, আপনিই আমার রব। আমি তাওবাকারী ও বিনীত হয়ে আপনার কাছে ফিরে এসেছি। আমি আপনার কাছে আশা করি, আপনি আমার গুনাহগুলো এমনভাবে ক্ষমা করে দেবেন যে তার কোনো চিহ্নই বাকি থাকবে না।',
+    en: 'O Allah, You are my Lord. I return to You in repentance and submission. I beg You to forgive my sins completely, leaving no trace.',
+  );
+
+  static const _s11d2 = UmrahAudioMeaning(
+    arabic: 'اغْفِرْ لِي مَعْصِيَتِي لِأَمْرِكَ وَتَعَدِّيَّ عَلَى حُقُوقِ النَّاسِ، وَانْصُرْنِي عَلَى ضَعْفِ نَفْسِي فِي رَمَضَانَ وَبَعْدَهُ. اللَّهُمَّ أَصْلِحْ لِي حَالِي وَحَسِّنْهُ، وَتَقَبَّلْ دُعَائِي وَعِبَادَتِي وَعَمَلِي',
+    bn: 'আপনার আদেশ অমান্য করা এবং মানুষের অধিকার লঙ্ঘন করার অপরাধ আমাকে ক্ষমা করুন। রমজানে ও তার পরে আমার নফসের দুর্বলতার বিরুদ্ধে আমাকে সাহায্য করুন। হে আল্লাহ, আমার অবস্থা সংশোধন করে দিন ও উন্নত করুন, আর আমার দোয়া, ইবাদত ও আমল কবুল করুন।',
+    en: "Forgive my transgressions against Your commands and my violations of people's rights. Help me overcome my shortcomings during Ramadan and afterward. O Allah, reform and improve me, and accept my supplications, worship, and deeds.",
+  );
+
+  static const _s11d3 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ أَكْرِمْنِي بِبُلُوغِ لَيْلَةِ الْقَدْرِ',
+    bn: 'হে আল্লাহ, লাইলাতুল কদর পাওয়ার সম্মান দিয়ে আমাকে ধন্য করুন।',
+    en: 'O Allah, bless me with witnessing Laylat al-Qadr.',
+  );
+
+  static const _s11d4 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ أَلْهِمْنِي صَالِحَ الْأَعْمَالِ ابْتِغَاءَ وَجْهِكَ وَحْدَكَ، وَأَعِنِّي عَلَى بُلُوغِ الْخُشُوعِ وَالْإِخْلَاصِ فِي عِبَادَتِكَ',
+    bn: 'হে আল্লাহ, কেবল আপনার সন্তুষ্টি লাভের উদ্দেশ্যে আমাকে এমন নেক আমলের তাওফিক দিন যা কবুল হয়। আর আপনার ইবাদতে বিনয় ও ইখলাস অর্জনে আমাকে সাহায্য করুন।',
+    en: 'O Allah, guide me to perform righteous, accepted deeds solely for Your sake. Help me attain humility and sincerity in worship.',
+  );
+
+  static const _s11d5 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ قَرِّبْنِي إِلَيْكَ كُلَّمَا اقْتَرَبَتْ خَاتِمَتِي',
+    bn: 'হে আল্লাহ, আমার জীবনের শেষ সময় যত ঘনিয়ে আসবে, আমাকে আপনার তত কাছে টেনে নিন।',
+    en: 'Draw me closer to You as my end approaches.',
+  );
+
+  static const _s11d6 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ امْلَأْ قَلْبِي بِحُبِّكَ، وَحُبِّ نَبِيِّكَ، وَحُبِّ دِينِكَ، وَحُبِّ كِتَابِكَ كَمَا يَنْبَغِي',
+    bn: 'হে আল্লাহ, আমার অন্তর ভরে দিন আপনার ভালোবাসায়, আপনার নবীর ভালোবাসায়, আপনার দ্বীনের ভালোবাসায় এবং আপনার কিতাবের ভালোবাসায়— যেভাবে ভালোবাসা উচিত।',
+    en: "Make me love You, Your Prophet, Your religion, and Your Qur'an as they deserve to be loved.",
+  );
+
+  static const _s11d7 = UmrahAudioMeaning(
+    arabic: 'اللَّهُمَّ قَوِّ إِيمَانِي بِكَ، وَتَوَكُّلِي عَلَيْكَ، وَيَقِينِي بِكَ، وَزِدْنِي تَقْوَى',
+    bn: 'হে আল্লাহ, আপনার প্রতি আমার ঈমান, আপনার ওপর আমার তাওয়াক্কুল এবং আপনার প্রতি আমার দৃঢ় বিশ্বাস মজবুত করুন, আর আমার তাকওয়া বাড়িয়ে দিন।',
+    en: 'O Allah, strengthen my faith in You, my trust in You, and my certainty in You, and increase me in piety.',
+  );
+
+  static const _s11d8 = UmrahAudioMeaning(
+    arabic: 'وَاجْعَلْنِي مِنْ عِبَادِكَ الشَّاكِرِينَ',
+    bn: 'আর আমাকে আপনার কৃতজ্ঞ বান্দাদের অন্তর্ভুক্ত করুন।',
+    en: 'Make me one of Your grateful servants.',
+  );
+
+  static const _s11d9 = UmrahAudioMeaning(
+    arabic: 'قَوِّنِي وَثَبِّتْنِي فِي الْمِحَنِ الَّتِي تُوَاجِهُنِي',
+    bn: 'আমাকে শক্তি দিন এবং আমার সামনে আসা পরীক্ষা ও বিপদের সময় আমাকে অবিচল রাখুন।',
+    en: 'Give me strength and steadfastness throughout the trials I encounter.',
+  );
+
+  static const _s11d10 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْنِي لِينًا فِي قَلْبِي وَرِضًا بِأَوَامِرِكَ',
+    bn: 'আমাকে কোমল হৃদয় দান করুন এবং আপনার আদেশসমূহে সন্তুষ্টি দান করুন।',
+    en: 'Grant me a gentle heart that is content with Your commands.',
+  );
+
+  static const _s11d11 = UmrahAudioMeaning(
+    arabic: 'وَاجْعَلِ الْقُرْآنَ رَفِيقِي فِي الدُّنْيَا وَالْآخِرَةِ',
+    bn: 'আর কুরআনকে দুনিয়া ও আখিরাতে আমার সঙ্গী বানিয়ে দিন।',
+    en: "Make the Qur'an my companion in this world and the Hereafter.",
+  );
+
+  static const _s11d12 = UmrahAudioMeaning(
+    arabic: 'اهْدِنِي إِلَى الصِّرَاطِ الْمُسْتَقِيمِ حَتَّى يَأْتِيَنِي الْيَقِينُ، وَأَعُوذُ بِكَ مِنَ الْكُفْرِ وَالشِّرْكِ وَالْبِدَعِ، صَغِيرِهَا وَكَبِيرِهَا',
+    bn: 'মৃত্যু আসা পর্যন্ত আমাকে সরল পথে পরিচালিত করুন। আর আমি আপনার কাছে আশ্রয় চাই কুফর, শিরক ও বিদআত থেকে— তা ছোট হোক বা বড়।',
+    en: 'Guide me to the straight path until my final breath, and protect me from disbelief, associating partners with You, and religious innovations, whether small or great.',
+  );
+
+  static const _s11d13 = UmrahAudioMeaning(
+    arabic: 'وَاجْعَلْنِي مِنَ الْمُحْسِنِينَ وَالْمُتَّقِينَ وَالْمُخْلِصِينَ وَالسَّابِقِينَ فِي الْعِلْمِ',
+    bn: 'আর আমাকে সৎকর্মশীল, মুত্তাকি, একনিষ্ঠ (মুখলিস) এবং উপকারী ইলমে অগ্রগামীদের অন্তর্ভুক্ত করুন।',
+    en: 'Make me among those who do good, the pious, the sincere, and those foremost in beneficial knowledge.',
+  );
+
+  static const _s11d14 = UmrahAudioMeaning(
+    arabic: 'وَزِدْنِي عِلْمًا نَافِعًا',
+    bn: 'আর আমাকে উপকারী ইলম আরও বাড়িয়ে দিন।',
+    en: 'Increase me in beneficial knowledge.',
+  );
+
+  static const _s11d15 = UmrahAudioMeaning(
+    arabic: 'وَارْزُقْنِي الرِّضَا بِقَضَائِكَ',
+    bn: 'আর আপনার ফয়সালায় আমাকে সন্তুষ্ট থাকার তাওফিক দিন।',
+    en: 'Make me content with what You have decreed for me.',
+  );
+
+  static const _s11d16 = UmrahAudioMeaning(
+    arabic: 'وَاحْمِنِي مِنْ أَمْرَاضِ الْقُلُوبِ',
+    bn: 'আর আমাকে অন্তরের রোগ থেকে রক্ষা করুন।',
+    en: 'Protect me from diseases of the heart.',
+  );
+
+  static const _s11d17 = UmrahAudioMeaning(
+    arabic: 'ارْزُقْنِي السَّعَادَةَ فِي الدُّنْيَا وَالْآخِرَةِ، وَاحْمِنِي مِنَ الْحُزْنِ وَالِاكْتِئَابِ',
+    bn: 'আমাকে দুনিয়া ও আখিরাতে সুখ-সৌভাগ্য দান করুন এবং দুঃখ ও বিষণ্নতা থেকে রক্ষা করুন।',
+    en: 'Bless me with happiness in this world and the Hereafter, and protect me from sadness and depression.',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1122,6 +1226,25 @@ class UmrahAudioMeanings {
       239: _s9r7d11,
       240: _s9r7d12,
       241: _s9r7d13,
+    },
+    11: {
+      245: _s11d1,
+      246: _s11d2,
+      247: _s11d3,
+      248: _s11d4,
+      249: _s11d5,
+      250: _s11d6,
+      251: _s11d7,
+      252: _s11d8,
+      253: _s11d9,
+      254: _s11d10,
+      255: _s11d11,
+      256: _s11d12,
+      257: _s11d13,
+      258: _s11d14,
+      259: _s11d15,
+      260: _s11d16,
+      261: _s11d17,
     },
   };
 

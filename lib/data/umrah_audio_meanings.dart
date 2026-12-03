@@ -1325,6 +1325,13 @@ class UmrahAudioMeanings {
     en: 'Amen, Lord of all worlds.',
   );
 
+  // ───────────── ধাপ ১২: হারাম থেকে বের হওয়া (sec311, ১টি) ─────────────
+  static const _s12d1 = UmrahAudioMeaning(
+    arabic: 'بِسْمِ اللهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللهِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ',
+    bn: 'আল্লাহর নামে (বের হচ্ছি), আল্লাহর রাসূলের ওপর দরূদ ও সালাম বর্ষিত হোক। হে আল্লাহ, আমি আপনার অনুগ্রহ প্রার্থনা করছি।',
+    en: 'In the Name of Allah, and peace and blessings be upon the Messenger of Allah. O Allah, I ask for Your favor',
+  );
+
   /// ধাপ নম্বর → (ফাইলের sec নম্বর → দোয়া)
   static const Map<int, Map<int, UmrahAudioMeaning>> bySection = {
     1: {14: _d1, 15: _d2, 16: _d3, 19: _d4, 20: _d5},
@@ -1589,6 +1596,7 @@ class UmrahAudioMeanings {
       309: _s11d65,
       310: _s11d66,
     },
+    12: {311: _s12d1},
   };
 
   /// ধাপ নম্বর → ক্রম অনুযায়ী দোয়া (ফাইলের নাম না মিললে এটি কাজ করে)

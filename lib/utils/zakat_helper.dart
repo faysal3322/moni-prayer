@@ -78,6 +78,43 @@ class ZakatHelper {
   static const _keyLastBankLoan = 'zakat_last_bank_loan'; // ব্যাংক/এনজিও ঋণ
   static const _keyLastOtherLiabilities = 'zakat_last_other_liabilities'; // অন্যান্য দায় সমূহ
 
+  // স্বয়ংক্রিয় দামের ক্যাশ (বাজুস থেকে আনা সর্বশেষ দাম)
+  static const _keyPriceCache = 'zakat_price_cache';
+
+  // ═══ স্বয়ংক্রিয় দামের ক্যাশ ═══
+
+  /// সর্বশেষ আনা দাম (প্রতি গ্রাম) ও তারিখ সংরক্ষণ করে।
+  static Future<void> savePriceCache({
+    required Map<String, double> gold,
+    required Map<String, double> silver,
+    required DateTime fetchedAt,
+    required String goldKarat,
+    required String silverKarat,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyPriceCache,
+      jsonEncode({
+        'gold': gold,
+        'silver': silver,
+        'fetchedAt': fetchedAt.toIso8601String(),
+        'goldKarat': goldKarat,
+        'silverKarat': silverKarat,
+      }),
+    );
+  }
+
+  static Future<Map<String, dynamic>?> getPriceCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyPriceCache);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ═══ বছরভিত্তিক রেকর্ড ═══
 
   static Future<List<ZakatRecord>> getAllRecords() async {

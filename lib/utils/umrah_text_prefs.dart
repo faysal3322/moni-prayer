@@ -41,6 +41,35 @@ class UmrahTextPrefs {
   static bool showBn(bool appIsBn) => _bn ?? appIsBn;
   static bool showEn(bool appIsBn) => _en ?? !appIsBn;
 
+  /// ব্যাকআপের জন্য বর্তমান পছন্দ। null মানে ব্যবহারকারী কিছু বদলায়নি (ডিফল্ট)।
+  static Future<Map<String, dynamic>> exportData() async {
+    await ensureLoaded();
+    return {'arabic': _arabic, 'bn': _bn, 'en': _en};
+  }
+
+  /// ব্যাকআপ থেকে পছন্দ ফিরিয়ে আনে। null থাকলে ডিফল্টে ফেরে।
+  static Future<void> importData(Map<String, dynamic> d) async {
+    _arabic = d['arabic'] is bool ? d['arabic'] as bool : null;
+    _bn = d['bn'] is bool ? d['bn'] as bool : null;
+    _en = d['en'] is bool ? d['en'] as bool : null;
+    _loading = Future<void>.value();
+    changes.value++;
+    try {
+      final p = await SharedPreferences.getInstance();
+      Future<void> put(String k, bool? v) async {
+        if (v == null) {
+          await p.remove(k);
+        } else {
+          await p.setBool(k, v);
+        }
+      }
+
+      await put(_kArabic, _arabic);
+      await put(_kBn, _bn);
+      await put(_kEn, _en);
+    } catch (_) {}
+  }
+
   /// তিনটি মানই একসাথে সেভ হয় (তাই পরে অ্যাপের ভাষা বদলালেও পছন্দ ঠিক থাকে)।
   static Future<void> save({
     required bool arabic,

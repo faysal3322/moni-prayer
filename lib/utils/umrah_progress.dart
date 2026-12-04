@@ -130,6 +130,37 @@ class UmrahProgress extends ChangeNotifier {
     _commit();
   }
 
+  // ── ব্যাকআপ / রিস্টোর ──
+  /// ব্যাকআপ ফাইলের জন্য ট্র্যাকারের সব অগ্রগতি (ধাপ, টিক, চক্কর, পুরুষ/নারী)।
+  Future<Map<String, dynamic>> exportData() async {
+    if (!loaded) await load();
+    return {
+      'started': started,
+      'current': current,
+      'tawaf': tawaf,
+      'sai': sai,
+      'female': female,
+      'checks': checks.toList(),
+    };
+  }
+
+  /// ব্যাকআপ থেকে অগ্রগতি ফিরিয়ে আনে। কোনো key না থাকলে সেটি অপরিবর্তিত থাকে।
+  Future<void> importData(Map<String, dynamic> d) async {
+    if (d['started'] is bool) started = d['started'] as bool;
+    if (d['current'] is num) current = _cl((d['current'] as num).toInt(), 0, total);
+    if (d['tawaf'] is num) tawaf = _cl((d['tawaf'] as num).toInt(), 0, 7);
+    if (d['sai'] is num) sai = _cl((d['sai'] as num).toInt(), 0, 7);
+    if (d['female'] is bool) female = d['female'] as bool;
+    if (d['checks'] is List) {
+      checks
+        ..clear()
+        ..addAll((d['checks'] as List).map((e) => e.toString()));
+    }
+    loaded = true;
+    await _save();
+    notifyListeners();
+  }
+
   void reset() {
     started = false;
     current = 0;

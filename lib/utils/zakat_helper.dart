@@ -235,6 +235,25 @@ class ZakatHelper {
     await prefs.setDouble(_keyLastOtherLiabilities, otherLiabilities);
   }
 
+  // ═══ নতুন গ্রুপ-ভিত্তিক ক্যালকুলেটরের অবস্থা (সব ঘর + সোনা/রূপার আইটেম) ═══
+  static const _keyCalcState = 'zakat_calc_state_v2';
+
+  static Future<void> saveCalcState(Map<String, dynamic> state) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyCalcState, jsonEncode(state));
+  }
+
+  static Future<Map<String, dynamic>?> getCalcState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyCalcState);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // ═══ ব্যাকআপ/রিস্টোর ═══
 
   /// ব্যাকআপের জন্য যাকাত সেকশনের সব ডেটা (বছরভিত্তিক রেকর্ড +
@@ -245,6 +264,7 @@ class ZakatHelper {
     return {
       'records': records.map((r) => r.toJson()).toList(),
       'calculator_inputs': calcInputs,
+      'calc_state': await getCalcState(),
     };
   }
 
@@ -255,6 +275,9 @@ class ZakatHelper {
           .map((e) => ZakatRecord.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
       await _saveAll(records);
+    }
+    if (data['calc_state'] is Map) {
+      await saveCalcState(Map<String, dynamic>.from(data['calc_state'] as Map));
     }
     if (data['calculator_inputs'] != null) {
       final c = Map<String, dynamic>.from(data['calculator_inputs'] as Map);

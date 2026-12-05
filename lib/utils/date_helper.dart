@@ -57,6 +57,23 @@ class RozaCardInfo {
   });
 }
 
+/// একটি রমজান মাসের সময়কাল (সম্ভাব্য — চাঁদ দেখার উপর নির্ভরশীল)।
+class RamadanSpan {
+  /// ১ রমজানের ইংরেজি তারিখ
+  final DateTime start;
+
+  /// রমজানের শেষ দিনের ইংরেজি তারিখ
+  final DateTime end;
+
+  /// হিজরি সাল (যেমন ১৪৪৮)
+  final int hijriYear;
+
+  const RamadanSpan({required this.start, required this.end, required this.hijriYear});
+
+  /// রমজান মাসে মোট দিন (২৯ বা ৩০)
+  int get totalDays => end.difference(start).inDays + 1;
+}
+
 class DateHelper {
   static Future<int> _getHijriAdjust() async {
     final prefs = await SharedPreferences.getInstance();
@@ -142,6 +159,40 @@ class DateHelper {
       }
     }
     return keys;
+  }
+
+  /// [from] তারিখ যদি রমজানের ভেতরে হয় তবে সেই রমজানের, নইলে পরের রমজানের
+  /// শুরু-শেষ তারিখ ও হিজরি সাল বের করে। (user adjust সহ — হোমের হিজরি তারিখের সাথে মিলে)
+  static RamadanSpan ramadanSpan(DateTime from, int adjust) {
+    final base = DateTime(from.year, from.month, from.day);
+    DateTime at(int i) => DateTime(base.year, base.month, base.day + i);
+
+    int startOffset = 0;
+    if (_hijriOf(base, adjust).hMonth == 9) {
+      // রমজানের ভেতরে — পেছনে গিয়ে ১ রমজান খুঁজি
+      while (startOffset > -31 && _hijriOf(at(startOffset - 1), adjust).hMonth == 9) {
+        startOffset--;
+      }
+    } else {
+      // সামনে গিয়ে পরের ১ রমজান খুঁজি
+      startOffset = 1;
+      while (startOffset < 420) {
+        final h = _hijriOf(at(startOffset), adjust);
+        if (h.hMonth == 9 && h.hDay == 1) break;
+        startOffset++;
+      }
+    }
+
+    final start = at(startOffset);
+    int endOffset = startOffset;
+    while (endOffset < startOffset + 30 && _hijriOf(at(endOffset + 1), adjust).hMonth == 9) {
+      endOffset++;
+    }
+    return RamadanSpan(
+      start: start,
+      end: at(endOffset),
+      hijriYear: _hijriOf(start, adjust).hYear,
+    );
   }
 
   /// "আজকের রোজা" কার্ডের তথ্য হিসাব করে।

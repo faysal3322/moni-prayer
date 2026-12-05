@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 import '../utils/app_language.dart';
 import '../utils/zakat_helper.dart';
+import 'zakat_statement_screen.dart';
 
 /// বছরভিত্তিক যাকাত রেকর্ড — প্রতিটা বছরে কত যাকাত প্রদেয় হয়েছিল এবং
 /// এখন পর্যন্ত কত প্রদান করা হয়েছে তা ট্র্যাক করা যায়। সম্পূর্ণ প্রদান
@@ -163,6 +164,7 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                             paid: paid,
                             note: noteController.text.trim(),
                             dateAdded: existing?.dateAdded ?? DateTime.now().toIso8601String(),
+                            payments: existing?.payments ?? const [],
                           ));
                           if (sheetContext.mounted) Navigator.pop(sheetContext);
                           _load();
@@ -201,6 +203,7 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
     final isBn = widget.lang.isBn;
     final controller = TextEditingController();
     String? errorText;
+    DateTime payDate = DateTime.now();
 
     await showDialog<void>(
       context: context,
@@ -238,6 +241,23 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                         labelText: isBn ? 'আজ কত টাকা দিলেন?' : 'Amount paid today',
                         labelStyle: TextStyle(color: AppTheme.textSecondary),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: dCtx,
+                          initialDate: payDate,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime.now(),
+                        );
+                        if (picked != null) setDialogState(() => payDate = picked);
+                      },
+                      icon: Icon(Icons.event, size: 18, color: AppTheme.gold),
+                      label: Text(
+                        (isBn ? 'তারিখ: ' : 'Date: ') + widget.lang.formatDate(payDate),
+                        style: TextStyle(color: AppTheme.textPrimary),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -291,6 +311,10 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                       paid: r.paid + amount,
                       note: r.note,
                       dateAdded: r.dateAdded,
+                      payments: [
+                        ...r.payments,
+                        ZakatPayment(date: payDate.toIso8601String(), amount: amount),
+                      ],
                     ));
                     if (dCtx.mounted) Navigator.pop(dCtx);
                     _load();
@@ -357,8 +381,10 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                 ),
               ),
             )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 80),
+          : Column(children: [
+              _statementBar(isBn),
+              Expanded(child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 80),
               itemCount: _records.length,
               itemBuilder: (context, index) {
                 final r = _records[index];
@@ -386,6 +412,14 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                           ),
                           Row(
                             children: [
+                              IconButton(
+                                tooltip: isBn ? 'স্টেটমেন্ট' : 'Statement',
+                                icon: Icon(Icons.picture_as_pdf_outlined, size: 18, color: AppTheme.gold),
+                                onPressed: () => _openStatement([r]),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                              const SizedBox(width: 14),
                               IconButton(
                                 icon: Icon(Icons.edit_outlined, size: 18, color: AppTheme.textSecondary),
                                 onPressed: () => _showEntrySheet(existing: r),
@@ -471,11 +505,41 @@ class _ZakatYearlyRecordTabState extends State<ZakatYearlyRecordTab> {
                   ),
                 );
               },
-            ),
+            )),
+            ]),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showEntrySheet(),
         backgroundColor: AppTheme.gold,
         child: const Icon(Icons.add, color: Colors.black),
+      ),
+    );
+  }
+
+  void _openStatement(List<ZakatRecord> records) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ZakatStatementScreen(lang: widget.lang, records: records)),
+    );
+  }
+
+  Widget _statementBar(bool isBn) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => _openStatement(_records),
+          icon: Icon(Icons.download_rounded, size: 20, color: AppTheme.gold),
+          label: Text(
+            isBn ? 'স্টেটমেন্ট ডাউনলোড (সব বছর)' : 'Download Statement (all years)',
+            style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold),
+          ),
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: AppTheme.gold.withOpacity(0.7)),
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
       ),
     );
   }

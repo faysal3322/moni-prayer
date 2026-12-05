@@ -1,6 +1,22 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// একটা নির্দিষ্ট তারিখে দেওয়া একটা কিস্তি/জমা — স্টেটমেন্টে "কত তারিখে কত টাকা" দেখাতে।
+class ZakatPayment {
+  final String date; // ISO 8601
+  final double amount;
+  const ZakatPayment({required this.date, required this.amount});
+
+  DateTime get dateTime => DateTime.tryParse(date) ?? DateTime.now();
+
+  Map<String, dynamic> toJson() => {'date': date, 'amount': amount};
+
+  factory ZakatPayment.fromJson(Map<String, dynamic> j) => ZakatPayment(
+        date: j['date'] as String,
+        amount: (j['amount'] as num).toDouble(),
+      );
+}
+
 /// একটা নির্দিষ্ট বছরের (হিজরি বছর অনুযায়ী, যেমন "১৪৪৭") যাকাত রেকর্ড —
 /// সেই বছরের হিসাব করা প্রদেয় (payable) যাকাত ও ব্যবহারকারী কত প্রদান
 /// (paid) করেছেন তা এখানে থাকে। ব্যবহারকারী চাইলে নোট/মন্তব্যও রাখতে পারেন।
@@ -11,6 +27,8 @@ class ZakatRecord {
   final double paid; // এখন পর্যন্ত প্রদান করা মোট পরিমাণ
   final String note;
   final String dateAdded; // ISO 8601 — কবে এন্ট্রি যোগ হয়েছে
+  /// তারিখসহ জমার তালিকা। পুরনো রেকর্ডে এটা খালি থাকে (শুধু মোট [paid] থাকে)।
+  final List<ZakatPayment> payments;
 
   ZakatRecord({
     required this.year,
@@ -18,6 +36,7 @@ class ZakatRecord {
     required this.paid,
     this.note = '',
     required this.dateAdded,
+    this.payments = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -26,6 +45,7 @@ class ZakatRecord {
         'paid': paid,
         'note': note,
         'dateAdded': dateAdded,
+        'payments': payments.map((p) => p.toJson()).toList(),
       };
 
   factory ZakatRecord.fromJson(Map<String, dynamic> json) => ZakatRecord(
@@ -34,6 +54,9 @@ class ZakatRecord {
         paid: (json['paid'] as num).toDouble(),
         note: json['note'] as String? ?? '',
         dateAdded: json['dateAdded'] as String,
+        payments: ((json['payments'] as List?) ?? const [])
+            .map((e) => ZakatPayment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
       );
 
   ZakatRecord copyWith({
@@ -41,6 +64,7 @@ class ZakatRecord {
     double? payable,
     double? paid,
     String? note,
+    List<ZakatPayment>? payments,
   }) =>
       ZakatRecord(
         year: year ?? this.year,
@@ -48,6 +72,7 @@ class ZakatRecord {
         paid: paid ?? this.paid,
         note: note ?? this.note,
         dateAdded: dateAdded,
+        payments: payments ?? this.payments,
       );
 }
 

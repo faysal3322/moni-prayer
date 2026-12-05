@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import '../utils/app_theme.dart';
 import '../utils/app_language.dart';
 import '../utils/quran_database_helper.dart';
-import '../utils/quran_collections_helper.dart';
+import '../utils/quran_bookmarks_helper.dart';
 import '../utils/quran_prefs.dart';
-import '../utils/collection_quick_player.dart';
 import 'surah_detail_screen.dart';
 import 'juz_detail_screen.dart';
-import 'collection_detail_screen.dart';
 import 'quran_settings_screen.dart';
 import 'bangla_quran_screen.dart';
 
@@ -505,7 +503,8 @@ class _ParaTabState extends State<_ParaTab> {
 }
 
 // ═══════════════════════════════════════════
-// আমার কোরআন ট্যাব — ব্যবহারকারীর নিজস্ব আয়াত কালেকশন
+// আমার কোরআন ট্যাব — কোরআন পড়ার সময় বুকমার্ক করা আয়াতগুলো
+// (কালেকশন/দৈনিক আমল এখন আলাদা "দৈনিক আমল" পেজে)
 // ═══════════════════════════════════════════
 class _MyQuranTab extends StatefulWidget {
   final AppLanguage lang;
@@ -516,220 +515,168 @@ class _MyQuranTab extends StatefulWidget {
 }
 
 class _MyQuranTabState extends State<_MyQuranTab> {
-  List<Map<String, dynamic>> _collections = [];
+  List<Map<String, dynamic>> _items = [];
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
     _load();
+    // সূরা পড়ার সময় বুকমার্ক বদলালে (বা ব্যাকআপ রিস্টোর হলে) তালিকা নিজে আপডেট হবে
+    QuranBookmarksHelper.changes.addListener(_load);
+  }
+
+  @override
+  void dispose() {
+    QuranBookmarksHelper.changes.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
-    final collections = await QuranCollectionsHelper.getCollections();
+    final rows = await QuranBookmarksHelper.getAllBookmarks();
+    final chapters = await QuranDatabaseHelper.getChapters();
+    final names = {
+      for (final c in chapters) (c['sura'] as int): (c['name_transliteration'] as String? ?? ''),
+    };
+    final list = <Map<String, dynamic>>[];
+    for (final r in rows) {
+      final sura = r['sura'] as int;
+      final aya = r['aya'] as int;
+      final arabic = await QuranDatabaseHelper.getSingleAya(sura, aya);
+      final bangla = await QuranDatabaseHelper.getSingleAyaBangla(sura, aya);
+      list.add({
+        'sura': sura,
+        'aya': aya,
+        'name': names[sura] ?? '',
+        'arabic': arabic?['text'] as String? ?? '',
+        'bangla': bangla?['text'] as String? ?? '',
+      });
+    }
     if (!mounted) return;
     setState(() {
-      _collections = collections;
+      _items = list;
       _loading = false;
     });
   }
 
-  Future<void> _createCollection() async {
+  Future<void> _remove(Map<String, dynamic> it) async {
     final isBn = widget.lang.isBn;
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppTheme.cardBg,
-        title: Text(
-          isBn ? 'নতুন কালেকশন' : 'New Collection',
-          style: TextStyle(color: AppTheme.textPrimary),
+    final sura = it['sura'] as int;
+    final aya = it['aya'] as int;
+    await QuranBookmarksHelper.removeBookmark(sura, aya);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(isBn ? 'বুকমার্ক সরানো হয়েছে' : 'Bookmark removed'),
+        action: SnackBarAction(
+          label: isBn ? 'ফিরিয়ে আনুন' : 'Undo',
+          onPressed: () => QuranBookmarksHelper.addBookmark(sura, aya),
         ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          style: TextStyle(color: AppTheme.textPrimary),
-          decoration: InputDecoration(
-            hintText: isBn ? 'যেমন: ৩৩ আয়াত' : 'e.g. 33 Verses',
-            hintStyle: TextStyle(color: AppTheme.textSecondary),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.primary.withOpacity(0.3)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppTheme.accent),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(isBn ? 'বাতিল' : 'Cancel', style: TextStyle(color: AppTheme.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-            child: Text(isBn ? 'তৈরি করুন' : 'Create', style: TextStyle(color: AppTheme.gold)),
-          ),
-        ],
-      ),
-    );
-
-    if (name != null && name.isNotEmpty) {
-      await QuranCollectionsHelper.createCollection(name);
-      _load();
-    }
-  }
-
-  Future<void> _deleteCollection(int id, String name) async {
-    final isBn = widget.lang.isBn;
-    final confirm = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false, // বাইরে ট্যাপ করলে বন্ধ হবে না — স্পষ্ট বাটনে চাপতে হবে
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppTheme.cardBg,
-        icon: const Icon(Icons.warning_amber_rounded, color: AppTheme.missed, size: 40),
-        title: Text(
-          isBn ? 'সতর্কতা!' : 'Warning!',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppTheme.missed, fontWeight: FontWeight.bold),
-        ),
-        content: Text(
-          isBn
-              ? '"$name" কালেকশনটি এবং এর ভেতরের সব আয়াত/দোয়া স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।\n\nআপনি কি নিশ্চিত?'
-              : 'The collection "$name" and everything inside it will be permanently deleted. This cannot be undone.\n\nAre you sure?',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppTheme.textPrimary, height: 1.4),
-        ),
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(isBn ? 'না, বাতিল' : 'No, cancel', style: TextStyle(color: AppTheme.textSecondary)),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(backgroundColor: AppTheme.missed.withOpacity(0.15)),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(isBn ? 'হ্যাঁ, মুছুন' : 'Yes, delete', style: const TextStyle(color: AppTheme.missed, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-    if (confirm == true) {
-      await CollectionQuickPlayer.stopIfPlaying(id);
-      await QuranCollectionsHelper.deleteCollection(id);
-      _load();
-    }
+      ));
   }
 
   @override
   Widget build(BuildContext context) {
     final isBn = widget.lang.isBn;
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createCollection,
-        backgroundColor: AppTheme.gold,
-        icon: const Icon(Icons.add, color: Colors.black),
-        label: Text(
-          isBn ? 'নতুন কালেকশন' : 'New Collection',
-          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+    if (_loading) {
+      return Center(child: CircularProgressIndicator(color: AppTheme.gold));
+    }
+    if (_items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.bookmark_border, size: 54, color: AppTheme.gold.withOpacity(0.6)),
+            const SizedBox(height: 12),
+            Text(
+              isBn
+                  ? 'এখনো কোনো বুকমার্ক নেই।\nকোরআন পড়ার সময় আয়াত খুলে বুকমার্ক আইকনে চাপ দিলে এখানে জমা থাকবে।'
+                  : 'No bookmarks yet.\nTap the bookmark icon on an ayah while reading and it will be saved here.',
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 14, height: 1.5),
+              textAlign: TextAlign.center,
+            ),
+          ]),
         ),
-      ),
-      body: _loading
-          ? Center(child: CircularProgressIndicator(color: AppTheme.gold))
-          : _collections.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      itemCount: _items.length,
+      itemBuilder: (context, index) {
+        final it = _items[index];
+        final sura = it['sura'] as int;
+        final aya = it['aya'] as int;
+        final arabic = it['arabic'] as String;
+        final bangla = it['bangla'] as String;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(
+                settings: const RouteSettings(name: kSurahDetailRouteName),
+                builder: (_) => SurahDetailScreen(lang: widget.lang, sura: sura, jumpToAyaNumber: aya),
+              ));
+              _load();
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 4, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(Icons.bookmark, color: AppTheme.gold, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: Text(
                       isBn
-                          ? 'এখনো কোনো কালেকশন নেই।\nনিচের বাটনে চেপে একটি তৈরি করুন — যেমন "৩৩ আয়াত"।'
-                          : 'No collections yet.\nTap below to create one — e.g. "33 Verses".',
-                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-                      textAlign: TextAlign.center,
+                          ? '${it['name']} • আয়াত ${widget.lang.toLocalNum(aya)}'
+                          : '${it['name']} • Ayah $aya',
+                      style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w700, fontSize: 15.5),
                     ),
                   ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
-                  itemCount: _collections.length,
-                  itemBuilder: (context, index) {
-                    final col = _collections[index];
-                    final id = col['id'] as int;
-                    final name = col['name'] as String;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: AppTheme.cardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+                  IconButton(
+                    tooltip: isBn ? 'বুকমার্ক সরান' : 'Remove bookmark',
+                    icon: Icon(Icons.delete_outline, color: AppTheme.textSecondary, size: 21),
+                    onPressed: () => _remove(it),
+                  ),
+                ]),
+                if (arabic.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, right: 10),
+                    child: Text(
+                      arabic,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontFamily: 'ScheherazadeNew',
+                        fontSize: 22,
+                        height: 1.8,
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        leading: Icon(Icons.bookmark_border, color: AppTheme.gold),
-                        title: Text(
-                          name,
-                          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600, fontSize: 15),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // প্লে/পজ বাটন — কালেকশনে না ঢুকেই সরাসরি শোনার জন্য
-                            ValueListenableBuilder<QuickPlayState>(
-                              valueListenable: CollectionQuickPlayer.state,
-                              builder: (context, st, _) {
-                                final mine = st.collectionId == id;
-                                final status = mine ? st.status : QuickPlayStatus.idle;
-                                if (status == QuickPlayStatus.loading) {
-                                  return SizedBox(
-                                    width: 48,
-                                    height: 48,
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.gold),
-                                      ),
-                                    ),
-                                  );
-                                }
-                                final playing = status == QuickPlayStatus.playing;
-                                return IconButton(
-                                  tooltip: playing
-                                      ? (isBn ? 'থামান' : 'Pause')
-                                      : (isBn ? 'শুনুন' : 'Play'),
-                                  icon: Icon(
-                                    playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
-                                    color: AppTheme.gold,
-                                    size: 34,
-                                  ),
-                                  onPressed: () => CollectionQuickPlayer.toggle(id),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.delete_outline, color: AppTheme.textSecondary, size: 20),
-                              onPressed: () => _deleteCollection(id, name),
-                            ),
-                          ],
-                        ),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(
-                            builder: (_) => CollectionDetailScreen(
-                              lang: widget.lang,
-                              collectionId: id,
-                              collectionName: name,
-                            ),
-                          ));
-                          _load(); // নাম পরিবর্তিত হয়ে থাকতে পারে
-                        },
-                      ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                if (bangla.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, right: 10),
+                    child: Text(
+                      bangla,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13.5, height: 1.4),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        );
+      },
     );
   }
 }

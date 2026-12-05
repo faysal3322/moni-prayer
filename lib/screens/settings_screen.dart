@@ -10,6 +10,7 @@ import '../utils/app_language.dart';
 import '../utils/time_format_prefs.dart';
 import '../utils/database_helper.dart';
 import '../utils/quran_collections_helper.dart';
+import '../utils/quran_bookmarks_helper.dart';
 import '../utils/quran_prefs.dart';
 import '../utils/zakat_helper.dart';
 import '../utils/umrah_progress.dart';
@@ -115,11 +116,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final prefs = await SharedPreferences.getInstance();
       data['user_name'] = prefs.getString('user_name') ?? 'FAYSAL';
       data['language'] = prefs.getString('language') ?? 'bn';
-      // কোরআন কালেকশন ("আমার কোরআন") ও কোরআন সেকশনের সেটিংস (ভাষা টগল,
+      // কোরআন কালেকশন ("দৈনিক আমল") ও কোরআন সেকশনের সেটিংস (ভাষা টগল,
       // ফন্ট সাইজ ইত্যাদি) এখন এই একই ব্যাকআপ ফাইলে যুক্ত হচ্ছে, যাতে
       // অ্যাপ uninstall/reinstall করলে ব্যবহারকারীর সাজানো আয়াতের
       // সংগ্রহ ও পছন্দগুলো একটামাত্র ফাইল দিয়েই ফিরে পাওয়া যায়।
       data['quran_collections'] = await QuranCollectionsHelper.exportAllCollections();
+      // কোরআন পড়ার সময় বুকমার্ক করা আয়াত ("আমার কোরআন" ট্যাব)
+      data['quran_bookmarks'] = await QuranBookmarksHelper.exportAll();
       data['quran_prefs'] = await QuranPrefs.exportPrefs();
       // যাকাত সেকশনের ডেটা (বছরভিত্তিক প্রদেয়/প্রদান রেকর্ড ও ক্যালকুলেটরের
       // শেষ ইনপুট) — একই একটামাত্র ব্যাকআপ ফাইলে যোগ হচ্ছে।
@@ -197,6 +200,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // গিয়ে error না হয়।
       if (json['quran_collections'] != null) {
         await QuranCollectionsHelper.importAllCollections(json['quran_collections'] as List);
+      }
+      // বুকমার্ক — পুরনো ব্যাকআপে এই key নেই, তাই null হলে কিছু বদলায় না
+      if (json['quran_bookmarks'] != null) {
+        await QuranBookmarksHelper.importAll(json['quran_bookmarks'] as List);
       }
       if (json['quran_prefs'] != null) {
         await QuranPrefs.importPrefs(Map<String, dynamic>.from(json['quran_prefs'] as Map));
@@ -319,8 +326,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           Text(
             isBn
-                ? 'আপনার সমস্ত ডেটা (নামাজ, রোজা, আমার কোরআন কালেকশন, কোরআন সেটিংস, যাকাত হিসাব ও ওমরাহ সেটিংস সহ) Download ফোল্ডারে JSON ফাইলে সেভ করুন বা সেখান থেকে পুনরুদ্ধার করুন।'
-                : 'Save all your data (prayers, roza, My Quran collections, Quran settings, Zakat records, and Umrah settings) as a JSON file in your Download folder, or restore from one.',
+                ? 'আপনার সমস্ত ডেটা (নামাজ, রোজা, দৈনিক আমল, কোরআন বুকমার্ক, কোরআন সেটিংস, যাকাত হিসাব ও ওমরাহ সেটিংস সহ) Download ফোল্ডারে JSON ফাইলে সেভ করুন বা সেখান থেকে পুনরুদ্ধার করুন।'
+                : 'Save all your data (prayers, roza, Daily Amal, Quran bookmarks, Quran settings, Zakat records, and Umrah settings) as a JSON file in your Download folder, or restore from one.',
             style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
           ),
           const SizedBox(height: 12),

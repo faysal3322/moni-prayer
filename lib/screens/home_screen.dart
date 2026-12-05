@@ -22,6 +22,7 @@ import 'nafl_screen.dart';
 import 'roza_screen.dart';
 import 'dua_screen.dart';
 import 'quran_screen.dart';
+import 'daily_amal_screen.dart';
 import 'zakat_screen.dart';
 import 'umrah_screen.dart';
 import 'hadith_screen.dart';
@@ -131,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final lang = AppLanguage(_lang);
     final isBn = lang.isBn;
-    // নিচের ফিক্সড বার: ০ = হোম, ১ = কোরআন, ২ = হাদিস, ৩ = ৯৯ নাম, ৪ = সেটিংস।
+    // নিচের ফিক্সড বার: ০ = হোম, ১ = কোরআন, ২ = হাদিস, ৩ = দৈনিক আমল, ৪ = ৯৯ নাম, ৫ = সেটিংস।
     // বাকি সব অপশন (ক্যালেন্ডার, নামাজ, দোয়া, যাকাত ইত্যাদি) হোমের
     // "ক্যাটাগরি" গ্রিড থেকে খোলে।
     final screens = [
@@ -147,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       QuranScreen(lang: lang),
       HadithScreen(lang: lang),
+      DailyAmalScreen(lang: lang),
       NamesScreen(lang: lang),
       SettingsScreen(
         lang: lang,
@@ -165,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
           valueListenable: namesNavHidden,
           builder: (context, hidden, child) {
             // ৯৯ নাম ট্যাবে নিচে স্ক্রল করলে বার লুকিয়ে জায়গা বাড়ে
-            final hide = hidden && _currentIndex == 3;
+            final hide = hidden && _currentIndex == 4;
             return AnimatedSize(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeInOut,
@@ -193,6 +195,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.auto_stories_outlined),
                 selectedIcon: const Icon(Icons.auto_stories),
                 label: isBn ? 'হাদিস' : 'Hadith'),
+            NavigationDestination(
+                icon: const Icon(Icons.task_alt_outlined),
+                selectedIcon: const Icon(Icons.task_alt),
+                label: isBn ? 'দৈনিক আমল' : 'Daily Amal'),
             NavigationDestination(
                 icon: const Icon(Icons.star_outline),
                 selectedIcon: const Icon(Icons.star),
@@ -2060,10 +2066,16 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         onTap: () => _openPage(DuaScreen(lang: lang)),
       ),
       CategoryItem(
+        label: isBn ? 'দৈনিক আমল' : 'Daily Amal',
+        icon: Icons.task_alt,
+        gradient: const [Color(0xFFFF7043), Color(0xFFD84315)],
+        onTap: () => widget.onSelectTab(3),
+      ),
+      CategoryItem(
         label: isBn ? '৯৯ নাম' : '99 Names',
         icon: Icons.star,
         gradient: const [Color(0xFFFFCA28), Color(0xFFF9A825)],
-        onTap: () => widget.onSelectTab(3),
+        onTap: () => widget.onSelectTab(4),
       ),
       CategoryItem(
         label: isBn ? 'ক্যালেন্ডার' : 'Calendar',

@@ -4,6 +4,7 @@ import '../utils/app_language.dart';
 import '../utils/quran_collections_helper.dart';
 import '../utils/collection_quick_player.dart';
 import 'collection_detail_screen.dart';
+import 'import_list_screen.dart';
 
 // ═══════════════════════════════════════════
 // দৈনিক আমল — আগের "আমার কোরআন" ট্যাবের কালেকশন ফিচারটাই এখানে সরানো হয়েছে।
@@ -45,6 +46,23 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
       _collections = collections;
       _loading = false;
     });
+  }
+
+  /// তালিকা পেস্ট করে কালেকশন বানানো (যেমন মানযিলের আয়াতের তালিকা)
+  Future<void> _importFromList() async {
+    final created = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => ImportListScreen(lang: widget.lang)),
+    );
+    _load();
+    if (created != null && mounted) {
+      final isBn = widget.lang.isBn;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          content: Text(isBn ? '"$created" কালেকশন তৈরি হয়েছে' : 'Collection "$created" created'),
+        ));
+    }
   }
 
   Future<void> _createCollection() async {
@@ -142,15 +160,42 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(isBn ? 'দৈনিক আমল' : 'Daily Amal'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.playlist_add),
+            tooltip: isBn ? 'তালিকা পেস্ট করে বানান' : 'Build from a pasted list',
+            onPressed: _importFromList,
+          ),
+        ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _createCollection,
-        backgroundColor: AppTheme.gold,
-        icon: const Icon(Icons.add, color: Colors.black),
-        label: Text(
-          isBn ? 'নতুন কালেকশন' : 'New Collection',
-          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.extended(
+            heroTag: 'daily_amal_import_fab',
+            onPressed: _importFromList,
+            backgroundColor: AppTheme.surface,
+            foregroundColor: AppTheme.gold,
+            elevation: 2,
+            icon: const Icon(Icons.content_paste),
+            label: Text(
+              isBn ? 'তালিকা থেকে বানান' : 'From a list',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.extended(
+            heroTag: 'daily_amal_new_fab',
+            onPressed: _createCollection,
+            backgroundColor: AppTheme.gold,
+            icon: const Icon(Icons.add, color: Colors.black),
+            label: Text(
+              isBn ? 'নতুন কালেকশন' : 'New Collection',
+              style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppTheme.gold))

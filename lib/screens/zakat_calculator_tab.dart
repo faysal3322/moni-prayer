@@ -358,7 +358,7 @@ class _ZakatCalculatorTabState extends State<ZakatCalculatorTab> {
             textAlign: TextAlign.center,
           ),
         ],
-      )),
+      ))),
       // কীবোর্ড খোলা থাকলে নিচের বার লুকানো থাকে, যাতে লেখার জায়গা না কমে
       if (MediaQuery.of(context).viewInsets.bottom == 0)
         _bottomBar(isBn, nisab, netAssets, zakat),

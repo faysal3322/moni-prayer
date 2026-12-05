@@ -1,13 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
-/// Stores user-created Quran verse collections ("আমার কোরআন").
+/// Stores user-created Quran verse collections ("দৈনিক আমল" — আগে "আমার কোরআন" ট্যাবে ছিল).
 /// Completely separate database file (quran_collections.db) — no shared
 /// tables with moni_prayer.db (prayer/roza data) or the read-only bundled
 /// quran.sqlite (Arabic text/translations). Purely additive; nothing here
 /// can affect existing app data.
 class QuranCollectionsHelper {
   static Database? _db;
+
+  /// ব্যাকআপ রিস্টোর হলে মান বাড়ে — "দৈনিক আমল" পেজ এটা শুনে তালিকা রিফ্রেশ করে।
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
   static Future<Database> get database async {
     _db ??= await _initDatabase();
@@ -426,6 +430,7 @@ class QuranCollectionsHelper {
       }
       await batch.commit(noResult: true);
     }
+    changes.value++;
   }
 
   static Future<void> removeItem(int itemId) async {

@@ -816,7 +816,7 @@ class _ZakatCalculatorTabState extends State<ZakatCalculatorTab> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [for (final f in shown) _field(f, g)],
@@ -843,22 +843,70 @@ class _ZakatCalculatorTabState extends State<ZakatCalculatorTab> {
     );
   }
 
+  /// একটি সারি: বাম পাশে ক্যাটেগরির নাম, ডান পাশে টাকার অংক লেখার ঘর
   Widget _field(_F f, _G g) {
     final hint = isBn ? f.hintBn : f.hintEn;
+    final c = _c[f.key]!;
+    final hasValue = c.text.trim().isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(isBn ? f.bn : f.en, style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, height: 1.3)),
-          if (hint != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(hint, style: TextStyle(color: AppTheme.textSecondary, fontSize: 11.5)),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
+        decoration: BoxDecoration(
+          color: hasValue ? g.color.withOpacity(0.06) : AppTheme.background.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: hasValue ? g.color.withOpacity(0.45) : AppTheme.divider, width: 1),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // বাম পাশ — ক্যাটেগরির নাম (বড় লেখা)
+            Expanded(
+              flex: 11,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isBn ? f.bn : f.en,
+                      style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.w600, height: 1.25),
+                    ),
+                    if (hint != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Text(hint, style: TextStyle(color: AppTheme.textSecondary, fontSize: 11.5, height: 1.2)),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          const SizedBox(height: 6),
-          _pillField(_c[f.key]!, '0.00', accent: g.color),
-        ],
+            const SizedBox(width: 8),
+            // ডান পাশ — টাকার অংক
+            Expanded(
+              flex: 9,
+              child: TextField(
+                controller: c,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.right,
+                onChanged: (_) => _changed(),
+                style: TextStyle(color: g.color, fontSize: 18, fontWeight: FontWeight.bold),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: '0.00',
+                  hintStyle: TextStyle(color: AppTheme.textSecondary.withOpacity(0.55), fontWeight: FontWeight.normal, fontSize: 17),
+                  suffixText: ' ৳',
+                  suffixStyle: TextStyle(color: AppTheme.textSecondary, fontSize: 16, fontWeight: FontWeight.normal),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

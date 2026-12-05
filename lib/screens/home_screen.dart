@@ -2141,12 +2141,19 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             // আজকের রোজা কার্ড (রমজান / বিশেষ নফল রোজা / শবে বরাত / শবে কদর)
             Builder(builder: (_) {
               _ensureRozaInfo(now);
-              return _TodaySection(
-                lang: lang,
-                info: _rozaInfo,
-                status: _todayRoza,
-                onTap: () => _setRoza(_todayRoza == 'prayed' ? 'clear' : 'prayed'),
-              );
+              return Column(children: [
+                _TodaySection(
+                  lang: lang,
+                  info: _rozaInfo,
+                  status: _todayRoza,
+                  onTap: () => _setRoza(_todayRoza == 'prayed' ? 'clear' : 'prayed'),
+                ),
+                if (_rozaInfo != null) ...[
+                  const SizedBox(height: 12),
+                  // পরবর্তী রমজানের কাউন্টডাউন (রমজান চলাকালে অগ্রগতি দেখায়)
+                  _RamadanCard(lang: lang, adjust: _hijriAdjust, info: _rozaInfo!),
+                ],
+              ]);
             }),
             const SizedBox(height: 16),
 
@@ -3249,7 +3256,8 @@ class _TodaySection extends StatelessWidget {
     final i = info;
 
     // ── টাইটেল ──
-    String title = isBn ? 'আজকের রোজা' : "Today's Fasting";
+    final defaultTitle = isBn ? 'আজকের রোজা' : "Today's Fasting";
+    String title = defaultTitle;
     if (i != null) {
       if (i.ramadanDay != null) {
         title = isBn ? '${n2s(i.ramadanDay!)} রমজান' : 'Ramadan ${i.ramadanDay}';
@@ -3257,117 +3265,403 @@ class _TodaySection extends StatelessWidget {
         title = _labelText(i.labels.first);
       }
     }
+    final bool special = title != defaultTitle;
 
-    // ── নিচের লাইনগুলো: (লেখা, রং, সাইজ) ──
-    final List<List<dynamic>> lines = [];
+    // ── নিচের ছোট ট্যাগগুলো: (লেখা, আইকন, উজ্জ্বল কি না) ──
+    final List<List<dynamic>> chips = [];
+    String? note;
     if (i != null) {
-      // টাইটেলে যেটা বসেনি সেই বাকি রোজার লেবেল
       if (i.ramadanDay == null) {
         for (final l in i.labels.skip(1)) {
-          lines.add([_labelText(l), AppTheme.textPrimary, 18.0]);
+          chips.add([_labelText(l), Icons.star_rounded, false]);
         }
         if (i.labels.any((l) => l.kind == 'ashura')) {
-          lines.add([
-            isBn
-                ? '৯-১০ অথবা ১০-১১ মুহাররম — দুইটি রোজা রাখুন'
-                : 'Fast 9-10 or 10-11 Muharram (two days)',
-            AppTheme.textSecondary, 14.0,
-          ]);
+          note = isBn
+              ? '৯-১০ অথবা ১০-১১ মুহাররম — দুইটি রোজা রাখুন'
+              : 'Fast 9-10 or 10-11 Muharram (two days)';
         }
-      }
-
-      if (i.daysToRamadan != null) {
-        lines.add([
-          isBn
-              ? 'রমজান শুরু হতে বাকি দিন ${n2s(i.daysToRamadan!)}'
-              : 'Days left until Ramadan: ${i.daysToRamadan}',
-          AppTheme.textPrimary, 18.0,
-        ]);
       }
 
       if (i.isBaratNight) {
-        lines.add([isBn ? 'শবে বরাত' : 'Shab-e-Barat', AppTheme.gold, 18.0]);
+        chips.add([isBn ? 'শবে বরাত' : 'Shab-e-Barat', Icons.nights_stay_rounded, true]);
       } else if (i.daysToBarat != null) {
-        lines.add([
+        chips.add([
           isBn
               ? 'শবে বরাত শুরু হতে বাকি দিন ${n2s(i.daysToBarat!)}'
               : 'Days left until Shab-e-Barat: ${i.daysToBarat}',
-          AppTheme.textPrimary, 18.0,
+          Icons.nights_stay_rounded, false,
         ]);
       }
 
       if (i.qadrNightNumber != null) {
         final q = i.qadrNightNumber!;
-        lines.add([
+        chips.add([
           isBn ? '${_ordinal(q)} শবে কদর' : '${_ordinal(q)} Shab-e-Qadr',
-          AppTheme.gold, 18.0,
+          Icons.auto_awesome, true,
         ]);
       } else if (i.daysToQadr != null) {
-        lines.add([
+        chips.add([
           isBn
               ? 'শবে কদর শুরু হতে বাকি দিন ${n2s(i.daysToQadr!)}'
               : 'Days left until Shab-e-Qadr: ${i.daysToQadr}',
-          AppTheme.textPrimary, 18.0,
+          Icons.auto_awesome, false,
         ]);
       }
     }
 
     final isDone = status == 'prayed';
     final isMissed = status == 'missed';
+    final Color accent = isDone
+        ? AppTheme.completed
+        : isMissed ? AppTheme.missed : AppTheme.gold;
     final Color circleColor = isDone
         ? AppTheme.completed
         : isMissed ? AppTheme.missed : AppTheme.textSecondary;
 
+    final String subtitle = isDone
+        ? (isBn ? 'আলহামদুলিল্লাহ, রোজা রাখা হয়েছে' : 'Alhamdulillah, fast completed')
+        : isMissed
+            ? (isBn ? 'আজকের রোজা কাযা হয়েছে' : "Today's fast was missed")
+            : (isBn ? 'রোজা রাখলে ডানের বৃত্তে চাপ দিন' : 'Tap the circle if you are fasting');
+
+    Widget chip(String text, IconData icon, bool bright) {
+      final c = bright ? AppTheme.gold : AppTheme.textPrimary;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: (bright ? AppTheme.gold : AppTheme.primary).withOpacity(0.14),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: (bright ? AppTheme.gold : AppTheme.primary).withOpacity(0.35)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 16, color: AppTheme.gold),
+          const SizedBox(width: 6),
+          Flexible(child: Text(text, style: TextStyle(color: c, fontSize: 14, fontWeight: FontWeight.w600))),
+        ]),
+      );
+    }
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.cardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.primary.withOpacity(0.4)),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withOpacity(0.45)),
+        boxShadow: [BoxShadow(color: accent.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: Row(children: [
-            Icon(Icons.today, color: AppTheme.gold, size: 22),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(title,
-                  style: TextStyle(
-                      color: isDone ? AppTheme.completed : AppTheme.gold,
-                      fontWeight: FontWeight.bold, fontSize: 16)),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              width: 30, height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: (isDone || isMissed) ? circleColor : Colors.transparent,
-                border: Border.all(
-                  color: (isDone || isMissed) ? circleColor : circleColor.withOpacity(0.6),
-                  width: 2,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(children: [
+              Container(
+                width: 50, height: 50,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(15),
                 ),
+                child: Icon(isDone ? Icons.check_circle_rounded : Icons.wb_twilight_rounded,
+                    color: accent, size: 28),
               ),
-              child: isDone
-                  ? const Icon(Icons.check, color: Colors.white, size: 19)
-                  : isMissed
-                      ? const Icon(Icons.close, color: Colors.white, size: 19)
-                      : null,
-            ),
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (special)
+                    Text(defaultTitle,
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5)),
+                  Text(title,
+                      style: TextStyle(
+                          color: isDone ? AppTheme.completed : AppTheme.gold,
+                          fontWeight: FontWeight.bold, fontSize: 19, height: 1.25)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 12.5, height: 1.3)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 36, height: 36,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (isDone || isMissed) ? circleColor : Colors.transparent,
+                  border: Border.all(
+                    color: (isDone || isMissed) ? circleColor : circleColor.withOpacity(0.6),
+                    width: 2,
+                  ),
+                ),
+                child: isDone
+                    ? const Icon(Icons.check, color: Colors.white, size: 21)
+                    : isMissed
+                        ? const Icon(Icons.close, color: Colors.white, size: 21)
+                        : null,
+              ),
+            ]),
+          ),
         ),
-        if (lines.isNotEmpty) const SizedBox(height: 6),
-        for (final l in lines)
+        if (chips.isNotEmpty || note != null)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text(l[0] as String,
-                style: TextStyle(
-                    color: l[1] as Color, fontSize: l[2] as double,
-                    fontWeight: FontWeight.w400)),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (chips.isNotEmpty)
+                Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: [for (final c in chips) chip(c[0] as String, c[1] as IconData, c[2] as bool)],
+                ),
+              if (note != null)
+                Padding(
+                  padding: EdgeInsets.only(top: chips.isNotEmpty ? 10 : 0),
+                  child: Text(note, style: TextStyle(color: AppTheme.textSecondary, fontSize: 13.5, height: 1.4)),
+                ),
+            ]),
           ),
       ]),
+    );
+  }
+}
+
+// ═══════════════════════════════════════════
+// "পরবর্তী রমজান" কার্ড:
+//  • রমজান শুরু হতে লাইভ কাউন্টডাউন (দিন · ঘন্টা · মিনিট · সেকেন্ড)
+//  • সম্ভাব্য শুরু ও শেষের তারিখ, হিজরি সাল
+//  • রমজান চলাকালে কাউন্টডাউনের বদলে দিনের অগ্রগতি
+//  • তারিখ হিজরি ক্যালেন্ডার + ব্যবহারকারীর হিজরি অ্যাডজাস্ট থেকে হিসাব হয়;
+//    চাঁদ দেখার উপর নির্ভরশীল।
+class _RamadanCard extends StatefulWidget {
+  final AppLanguage lang;
+  final int adjust;
+  final RozaCardInfo info;
+  const _RamadanCard({required this.lang, required this.adjust, required this.info});
+
+  @override
+  State<_RamadanCard> createState() => _RamadanCardState();
+}
+
+class _RamadanCardState extends State<_RamadanCard> {
+  Timer? _timer;
+  RamadanSpan? _span;
+  String? _spanKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  RamadanSpan _getSpan(bool inRamadan) {
+    final key = '${widget.adjust}|$inRamadan|${DateHelper.dateKey(DateTime.now())}';
+    if (_span == null || _spanKey != key) {
+      _spanKey = key;
+      _span = DateHelper.ramadanSpan(inRamadan ? widget.info.fastDate : DateTime.now(), widget.adjust);
+    }
+    return _span!;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lang = widget.lang;
+    final isBn = lang.isBn;
+    String n2s(int n) => lang.toLocalNum(n);
+    String two(int n) => n < 10 ? '${n2s(0)}${n2s(n)}' : n2s(n);
+    String dateStr(DateTime d) => '${lang.dayName(d.weekday)}, ${lang.formatDate(d)}';
+
+    final info = widget.info;
+    final inRamadan = info.ramadanDay != null;
+    final span = _getSpan(inRamadan);
+
+    const white = Colors.white;
+    final white70 = Colors.white.withOpacity(0.72);
+    const gold = Color(0xFFFFD700);
+
+    // ── মাঝের অংশ: কাউন্টডাউন অথবা অগ্রগতি ──
+    Widget middle;
+    if (!inRamadan) {
+      final now = DateTime.now();
+      final target = DateTime(span.start.year, span.start.month, span.start.day);
+      var diff = target.difference(now);
+      if (diff.isNegative) diff = Duration.zero;
+
+      Widget tile(String num, String label) => Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+              decoration: BoxDecoration(
+                color: white.withOpacity(0.10),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: white.withOpacity(0.25)),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(num,
+                      style: const TextStyle(color: white, fontSize: 28, fontWeight: FontWeight.bold, height: 1.1)),
+                ),
+                const SizedBox(height: 4),
+                Text(label, style: TextStyle(color: white70, fontSize: 12.5)),
+              ]),
+            ),
+          );
+
+      middle = Row(children: [
+        tile(two(diff.inDays), isBn ? 'দিন' : 'Days'),
+        const SizedBox(width: 8),
+        tile(two(diff.inHours % 24), isBn ? 'ঘন্টা' : 'Hours'),
+        const SizedBox(width: 8),
+        tile(two(diff.inMinutes % 60), isBn ? 'মিনিট' : 'Min'),
+        const SizedBox(width: 8),
+        tile(two(diff.inSeconds % 60), isBn ? 'সেকেন্ড' : 'Sec'),
+      ]);
+    } else {
+      final total = span.totalDays;
+      final day = info.ramadanDay!.clamp(1, total);
+      middle = Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: white.withOpacity(0.10),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: white.withOpacity(0.25)),
+        ),
+        child: Column(children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text(
+              isBn ? 'দিন ${n2s(day)} / ${n2s(total)}' : 'Day $day / $total',
+              style: const TextStyle(color: white, fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            Text(
+              isBn ? 'বাকি ${n2s(total - day)} দিন' : '${total - day} days left',
+              style: TextStyle(color: white70, fontSize: 14),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: day / total,
+              minHeight: 10,
+              backgroundColor: white.withOpacity(0.18),
+              valueColor: const AlwaysStoppedAnimation<Color>(gold),
+            ),
+          ),
+        ]),
+      );
+    }
+
+    Widget dateCol(String label, DateTime d, {bool end = false}) => Expanded(
+          child: Column(
+            crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: white70, fontSize: 12.5)),
+              const SizedBox(height: 3),
+              Text(dateStr(d),
+                  textAlign: end ? TextAlign.end : TextAlign.start,
+                  style: const TextStyle(color: white, fontSize: 14, fontWeight: FontWeight.bold, height: 1.3)),
+            ],
+          ),
+        );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF0B2F26), Color(0xFF145A41)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: gold.withOpacity(0.35)),
+        ),
+        child: Stack(children: [
+          // সাজসজ্জা: হালকা চাঁদ ও তারা
+          Positioned(
+            right: -18, top: -18,
+            child: Icon(Icons.nightlight_round, size: 130, color: white.withOpacity(0.06)),
+          ),
+          Positioned(
+            right: 70, top: 56,
+            child: Icon(Icons.star_rounded, size: 14, color: gold.withOpacity(0.35)),
+          ),
+          Positioned(
+            left: 150, top: 8,
+            child: Icon(Icons.star_rounded, size: 10, color: white.withOpacity(0.25)),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 44, height: 44,
+                  decoration: BoxDecoration(
+                    color: gold.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.nightlight_round, color: gold, size: 25),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      inRamadan
+                          ? (isBn ? 'এখন রমজান চলছে' : 'Ramadan is here')
+                          : (isBn ? 'পরবর্তী রমজান' : 'Next Ramadan'),
+                      style: TextStyle(color: white70, fontSize: 12.5),
+                    ),
+                    Text(
+                      isBn ? 'রমজান ${n2s(span.hijriYear)}' : 'Ramadan ${span.hijriYear}',
+                      style: const TextStyle(color: white, fontSize: 22, fontWeight: FontWeight.bold, height: 1.2),
+                    ),
+                  ]),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3E8E64),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    inRamadan
+                        ? (isBn ? 'রমজান মোবারক' : 'Ramadan Mubarak')
+                        : (isBn ? 'রমজানের প্রতীক্ষায়' : 'Awaiting Ramadan'),
+                    style: const TextStyle(color: white, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 14),
+              middle,
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.22),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    dateCol(isBn ? 'সম্ভাব্য শুরুর তারিখ' : 'Expected start', span.start),
+                    const SizedBox(width: 12),
+                    dateCol(isBn ? 'সম্ভাব্য শেষের তারিখ' : 'Expected end', span.end, end: true),
+                  ]),
+                  const SizedBox(height: 10),
+                  Divider(height: 1, color: white.withOpacity(0.15)),
+                  const SizedBox(height: 8),
+                  Text(
+                    isBn ? '*চাঁদ দেখার উপর নির্ভরশীল' : '*Subject to moon sighting',
+                    style: TextStyle(color: white70, fontSize: 12.5, fontStyle: FontStyle.italic),
+                  ),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

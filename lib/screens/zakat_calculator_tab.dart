@@ -276,7 +276,8 @@ class _ZakatCalculatorTabState extends State<ZakatCalculatorTab> {
     final eligible = nisab > 0 && netAssets >= nisab;
     final zakat = eligible ? netAssets * zakatRate : 0.0;
 
-    return SingleChildScrollView(
+    return Column(children: [
+      Expanded(child: SingleChildScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
       child: Column(
@@ -357,6 +358,65 @@ class _ZakatCalculatorTabState extends State<ZakatCalculatorTab> {
             textAlign: TextAlign.center,
           ),
         ],
+      )),
+      // কীবোর্ড খোলা থাকলে নিচের বার লুকানো থাকে, যাতে লেখার জায়গা না কমে
+      if (MediaQuery.of(context).viewInsets.bottom == 0)
+        _bottomBar(isBn, nisab, netAssets, zakat),
+    ]);
+  }
+
+  /// স্ক্রিনের নিচে স্থির তিন সারি: নিসাব, নিট সম্পদ, যাকাত (ওপরের অংশ স্ক্রল করলেও নড়ে না)
+  Widget _bottomBar(bool isBn, double nisab, double net, double zakat) {
+    Widget row(Color bg, String label, String value, {bool star = false, VoidCallback? onTap, bool bold = false}) {
+      return Material(
+        color: bg,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(label, style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: bold ? FontWeight.bold : FontWeight.w500)),
+                ),
+                if (star) const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Icon(Icons.star, color: Colors.white, size: 14),
+                ),
+                const Spacer(),
+                Text(value, style: TextStyle(color: Colors.white, fontSize: bold ? 19 : 17, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        decoration: const BoxDecoration(
+          boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, -2))],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row(const Color(0xFF3F5B4D), isBn ? 'যাকাতের নিসাব' : 'Zakat Nisab', nisab > 0 ? _money(nisab) : '0.0',
+                star: true,
+                onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: Text(isBn ? 'নিসাব কী?' : 'What is Nisab?'),
+                        content: Text(isBn
+                            ? 'নিসাব হলো যাকাত ফরজ হওয়ার ন্যূনতম সম্পদের সীমা। আপনার নিট সম্পদ এর সমান বা বেশি হলে যাকাত দিতে হবে।\n\nবর্তমান ভিত্তি: ${_nisabBasis == 'gold' ? 'সোনা (৮৫ গ্রাম)' : 'রূপা (৫৯৫ গ্রাম)'}'
+                            : 'Nisab is the minimum wealth at which zakat becomes obligatory. If your net wealth reaches it, zakat is due.\n\nCurrent basis: ${_nisabBasis == 'gold' ? 'Gold (85 g)' : 'Silver (595 g)'}'),
+                        actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(isBn ? 'ঠিক আছে' : 'OK'))],
+                      ),
+                    )),
+            row(const Color(0xFF2D4439), isBn ? 'মোট সম্পদ (দেনা বাদে)' : 'Net Wealth (after debts)', _money(net)),
+            row(const Color(0xFF263A31), isBn ? 'যাকাত' : 'Zakat', _money(zakat), bold: true),
+          ],
+        ),
       ),
     );
   }

@@ -2564,9 +2564,9 @@ class _ClockCardState extends State<_ClockCard> with SingleTickerProviderStateMi
                           ? (isBn ? 'আবহাওয়া লোড হচ্ছে...' : 'Loading weather...')
                           : widget.weatherText,
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Colors.white,
                         fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis,
                       maxLines: 1,

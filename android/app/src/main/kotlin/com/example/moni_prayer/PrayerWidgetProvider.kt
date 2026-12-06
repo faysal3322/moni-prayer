@@ -400,14 +400,16 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     else (if (isBn) "যুহর" else "Dhuhr"),
                     range(forbidden2End, asr), asr, stage
                 )
-            // নিষিদ্ধ সময় ৩: মাগরিবের ঠিক ১৫ মিনিট আগে থেকে মাগরিব পর্যন্ত
+            // নিষিদ্ধ সময় ৩: মাগরিবের ঠিক ১৫ মিনিট আগে থেকে মাগরিব পর্যন্ত।
+            // আসরের ওয়াক্ত তখনো চলে (শেষ হয় মাগরিবে), তাই নাম "আসর ব্যতীত" এবং
+            // সময়সীমা/বাকি সময় অ্যাপের মতোই আসর → মাগরিব ধরা হয়। রং লাল (key = "forbidden")।
             nowMs >= forbidden3Start && nowMs < maghrib ->
                 WaqtInfo(
-                    if (isBn) "নিষিদ্ধ সময় (সূর্যাস্ত)" else "Forbidden time (Sunset)",
-                    range(forbidden3Start, maghrib), maghrib, "forbidden"
+                    if (isBn) "নিষিদ্ধ সময় (আসর ব্যতীত)" else "Forbidden time (except Asr)",
+                    range(asr, maghrib), maghrib, "forbidden"
                 )
             nowMs > asr && nowMs < forbidden3Start ->
-                WaqtInfo(if (isBn) "আসর" else "Asr", range(asr, forbidden3Start), forbidden3Start, stage)
+                WaqtInfo(if (isBn) "আসর" else "Asr", range(asr, maghrib), maghrib, stage)
             nowMs > maghrib && nowMs < isha ->
                 WaqtInfo(if (isBn) "মাগরিব" else "Maghrib", range(maghrib, isha), isha, stage)
             nowMs > isha && nowMs < ishaaEnd ->
@@ -778,7 +780,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     val density = context.resources.displayMetrics.density
                     val colPx = (wDp - 24f) * (0.8f / 2.2f) * density * 0.95f
                     views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP,
-                        fitTextSp(context, nameText, colPx, 30f, 10f))
+                        fitTextSp(context, nameText, colPx, 30f, 8f))
                     views.setTextViewTextSize(R.id.widget_waqt_range, TypedValue.COMPLEX_UNIT_SP,
                         fitTextSp(context, rangeText, colPx, 19f, 10f))
                 }

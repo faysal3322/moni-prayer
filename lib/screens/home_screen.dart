@@ -600,12 +600,31 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
     } catch (e) { debugPrint('WIDGET ERROR (location): $e'); }
 
     try {
+      // ══ নেটিভ ইঞ্জিনের ইনপুট ══
+      // উইজেট (Kotlin: NativePrayerEngine) এই lat/lng দিয়ে অ্যাপ বন্ধ থাকলেও নিজে
+      // নামাজের সময় হিসাব করে — তাই ৯০ দিনের সেভ-করা ডেটা ফুরিয়ে গেলেও উইজেট ঠিক থাকে।
+      // হিজরি adjust-ও লাগে, যাতে হিজরি তারিখ অ্যাপের সাথে মেলে।
+      final sp = await SharedPreferences.getInstance();
+      final lat = sp.getDouble('lat');
+      final lng = sp.getDouble('lng');
+      if (lat != null && lng != null) {
+        await HomeWidget.saveWidgetData<String>('widget_lat', lat.toString());
+        await HomeWidget.saveWidgetData<String>('widget_lng', lng.toString());
+      }
+      await HomeWidget.saveWidgetData<int>(
+          'widget_hijri_adjust', await DateHelper.getHijriAdjustValue());
+    } catch (e) { debugPrint('WIDGET ERROR (native inputs): $e'); }
+
+    try {
       // weather: icon + temp + short description
       // উইজেটে "অনুভব/feels" অংশ বাদ — জায়গা কম বলে ভেঙে যেত। মূল অ্যাপে (_weatherText) আগের মতোই থাকছে।
       final shortWeather = (_weatherText.isEmpty || _weatherTemp == null)
           ? ''
           : '$_weatherIcon $_weatherTemp°C $_weatherDesc';
       await HomeWidget.saveWidgetData('widget_weather', shortWeather);
+      // কখন সেভ হলো — উইজেট ৬ ঘণ্টার বেশি পুরনো আবহাওয়া লুকিয়ে রাখে।
+      await HomeWidget.saveWidgetData<int>(
+          'widget_weather_ts', DateTime.now().millisecondsSinceEpoch);
     } catch (e) { debugPrint('WIDGET ERROR (weather): $e'); }
 
     try {

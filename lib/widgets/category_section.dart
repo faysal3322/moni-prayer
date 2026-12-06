@@ -80,7 +80,7 @@ class CategorySection extends StatelessWidget {
               crossAxisCount: 4,
               mainAxisSpacing: 2,
               crossAxisSpacing: 0,
-              mainAxisExtent: 98,
+              mainAxisExtent: 100,
             ),
             itemBuilder: (_, i) => _CategoryTile(item: items[i]),
           ),
@@ -96,9 +96,6 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppTheme.isDark;
-    final accent = isDark ? item.gradient.first : item.gradient.last;
-
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: item.onTap,
@@ -107,33 +104,17 @@ class _CategoryTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // ছোট, নরম রঙের স্কুইর্কল + গ্রেডিয়েন্ট আইকন
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    item.gradient.first.withOpacity(isDark ? 0.28 : 0.16),
-                    item.gradient.last.withOpacity(isDark ? 0.18 : 0.08),
-                  ],
-                ),
-                border: Border.all(color: accent.withOpacity(0.18)),
-              ),
-              child: ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [item.gradient.first, item.gradient.last],
-                ).createShader(r),
-                child: Icon(item.icon, color: Colors.white, size: 27),
-              ),
+            // বক্স ছাড়া শুধু গ্রেডিয়েন্ট আইকন (বড় সাইজ)
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (r) => LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [item.gradient.first, item.gradient.last],
+              ).createShader(r),
+              child: Icon(item.icon, color: Colors.white, size: 42),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             // নামের সাইজ আগের মতোই (১৫); জায়গা কম হলে নিজে ছোট হয়ে এক লাইনে থাকবে
             FittedBox(
               fit: BoxFit.scaleDown,

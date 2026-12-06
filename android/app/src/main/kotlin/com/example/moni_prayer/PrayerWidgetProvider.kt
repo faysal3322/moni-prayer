@@ -21,6 +21,7 @@ import android.text.Spanned
 import android.text.style.RelativeSizeSpan
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.Calendar
 import java.util.Locale
 
@@ -108,6 +109,95 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         prefs: android.content.SharedPreferences,
         nowMs: Long
     ): Map<String, Long>? {
+        // ধাপ ১: Dart-এর আগাম-সেভ করা ৯০ দিনের ডেটা (সবচেয়ে নির্ভুল, অ্যাপের হুবহু)।
+        // ধাপ ২ (নতুন): ডেটা না পেলে/ফুরিয়ে গেলে উইজেট নিজেই Kotlin-ইঞ্জিন দিয়ে হিসাব করে।
+        val stored = try { storedOverrides(prefs, nowMs) } catch (e: Exception) { null }
+        val loc = nativeLocation(prefs)
+        if (stored == null) return if (loc != null) nativeOverrides(loc, nowMs) else null
+        // গতকালের মাগরিব/এশা সংরক্ষিত ডেটায় না থাকলে (ডেটা-সীমার প্রথম দিন) নেটিভ থেকে ভরা।
+        if (loc != null && (stored["widget_y_maghrib_ms"] ?: 0L) <= 0L) {
+            val nat = nativeOverrides(loc, nowMs)
+            if (nat != null) {
+                val m = HashMap(stored)
+                m["widget_y_maghrib_ms"] = nat["widget_y_maghrib_ms"] ?: 0L
+                m["widget_y_isha_ms"] = nat["widget_y_isha_ms"] ?: 0L
+                return m
+            }
+        }
+        return stored
+    }
+
+    // ══ নেটিভ ইঞ্জিনের ইনপুট ══
+    // lat/lng: Dart অ্যাপ চালু হলে widget_lat/widget_lng-এ লেখে। কোনো কারণে না থাকলে
+    // (যেমন আপডেটের পর এখনো অ্যাপ খোলা হয়নি) Flutter-এর নিজস্ব prefs থেকে একবার কপি করা হয়।
+    private fun nativeLocation(prefs: android.content.SharedPreferences): DoubleArray? {
+        val la = prefs.getString("widget_lat", null)?.toDoubleOrNull() ?: return null
+        val ln = prefs.getString("widget_lng", null)?.toDoubleOrNull() ?: return null
+        if (la < -90.0 || la > 90.0 || ln < -180.0 || ln > 180.0) return null
+        return doubleArrayOf(la, ln)
+    }
+
+    // উইজেটের ডেটা আছে কি না — সংরক্ষিত key থাকলে অথবা নেটিভ ইঞ্জিন চালানোর মতো লোকেশন থাকলে।
+    private fun hasData(prefs: android.content.SharedPreferences, key: String): Boolean =
+        prefs.contains(key) || nativeLocation(prefs) != null
+
+    private fun ensureNativeInputs(context: Context, prefs: android.content.SharedPreferences) {
+        try {
+            if (prefs.getString("widget_lat", null) != null) return
+            val fp = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+            val doublePrefix = "VGhpcyBpcyB0aGUgcHJlZml4IGZvciBEb3VibGUu"
+            fun dbl(key: String): Double? {
+                val raw = fp.all[key] ?: return null
+                return when (raw) {
+                    is Float -> raw.toDouble()
+                    is Long -> java.lang.Double.longBitsToDouble(raw)
+                    is String -> raw.removePrefix(doublePrefix).toDoubleOrNull()
+                    else -> null
+                }
+            }
+            val la = dbl("flutter.lat")
+            val ln = dbl("flutter.lng")
+            if (la != null && ln != null && la in -90.0..90.0 && ln in -180.0..180.0) {
+                val ed = prefs.edit()
+                ed.putString("widget_lat", la.toString())
+                ed.putString("widget_lng", ln.toString())
+                val adj = (fp.all["flutter.hijri_adjust"] as? Number)?.toInt()
+                if (adj != null && !prefs.contains("widget_hijri_adjust")) ed.putInt("widget_hijri_adjust", adj)
+                ed.apply()
+            }
+        } catch (e: Exception) { }
+    }
+
+    private fun hijriAdjust(prefs: android.content.SharedPreferences): Int =
+        (prefs.all["widget_hijri_adjust"] as? Number)?.toInt() ?: 0
+
+    private fun localDateOf(nowMs: Long): LocalDate {
+        val c = Calendar.getInstance().apply { timeInMillis = nowMs }
+        return LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+    }
+
+    private fun nativeOverrides(loc: DoubleArray, nowMs: Long): Map<String, Long>? {
+        val today = localDateOf(nowMs)
+        val t = NativePrayerEngine.compute(today, loc[0], loc[1]) ?: return null
+        val y = NativePrayerEngine.compute(today.minusDays(1), loc[0], loc[1])
+        val out = HashMap<String, Long>()
+        out["widget_fajr_ms"] = t.fajr
+        out["widget_sunrise_ms"] = t.sunrise
+        out["widget_dhuhr_ms"] = t.dhuhr
+        out["widget_asr_ms"] = t.asr
+        out["widget_maghrib_ms"] = t.maghrib
+        out["widget_isha_ms"] = t.isha
+        if (y != null) {
+            out["widget_y_maghrib_ms"] = y.maghrib
+            out["widget_y_isha_ms"] = y.isha
+        }
+        return out
+    }
+
+    private fun storedOverrides(
+        prefs: android.content.SharedPreferences,
+        nowMs: Long
+    ): Map<String, Long>? {
         val days = prefs.getInt("widget_days_ahead", 0)
         if (days <= 0) return null
         val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
@@ -166,7 +256,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         // চালু হয়নি) হিসাব করা সম্ভব না — null রিটার্ন, caller খালি
         // দেখাবে (crash না করে)।
         nullReason = ""
-        if (!prefs.contains("widget_fajr_ms")) { nullReason = "E1"; return null }
+        if (!hasData(prefs, "widget_fajr_ms")) { nullReason = "E1"; return null }
 
         // আজকের তারিখের জন্য আগাম-সেভ করা সেট থাকলে (অ্যাপ কয়েকদিন না
         // খুললেও) সেটাই ব্যবহার হবে, নইলে আগের মতো মূল prefs।
@@ -333,7 +423,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     // prayer_time_screen.dart-এর "সালাতের নিষিদ্ধ সময়" এর সাথে হুবহু মেলানো
     // হিসাব — Dart-এর _updateHomeWidget()-এ থাকা isForbidden লজিকের মতোই।
     private fun computeIsForbidden(prefs: android.content.SharedPreferences, nowMs: Long): Boolean {
-        if (!prefs.contains("widget_sunrise_ms")) return false
+        if (!hasData(prefs, "widget_sunrise_ms")) return false
         val ov = todayOverrides(prefs, nowMs)
         val sunrise = ov?.get("widget_sunrise_ms") ?: prefs.getLong("widget_sunrise_ms", 0L)
         val dhuhr = ov?.get("widget_dhuhr_ms") ?: prefs.getLong("widget_dhuhr_ms", 0L)
@@ -409,7 +499,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
     // কঠোর > / < ব্যবহার করে)। না পেলে null।
     private fun nextForbiddenEdge(context: Context, nowMs: Long): Long? {
         val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-        if (!prefs.contains("widget_sunrise_ms")) return null
+        ensureNativeInputs(context, prefs)
+        if (!hasData(prefs, "widget_sunrise_ms")) return null
         val ov = todayOverrides(prefs, nowMs)
         val sunrise = ov?.get("widget_sunrise_ms") ?: prefs.getLong("widget_sunrise_ms", 0L)
         val dhuhr = ov?.get("widget_dhuhr_ms") ?: prefs.getLong("widget_dhuhr_ms", 0L)
@@ -583,6 +674,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         widgetId: Int
     ) {
         val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
+        ensureNativeInputs(context, prefs)
         val views = RemoteViews(context.packageName, R.layout.prayer_widget_layout)
 
         val now = Calendar.getInstance()
@@ -631,15 +723,30 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         // আজকের তারিখের আগাম-সেভ করা লেখা বেছে নেওয়া হয়; না পেলে আগের মতো
         // মূল স্ট্রিংই ফলব্যাক।
         val dIdx = todayIndex(prefs, now.timeInMillis)
+        val todayLd = localDateOf(now.timeInMillis)
         fun dateText(suffix: String, fallbackKey: String): String {
             if (dIdx >= 0) {
                 val v = prefs.getString("widget_d${dIdx}_$suffix", null)
                 if (!v.isNullOrEmpty()) return v
             }
+            // নতুন: সংরক্ষিত দিন না পেলে (অ্যাপ অনেকদিন বন্ধ) নেটিভ ইঞ্জিন আজকের তারিখ নিজেই বানায় —
+            // আগের মতো পুরনো দিনের বাসি লেখা আটকে থাকে না।
+            val nat: String? = when (suffix) {
+                "day" -> NativePrayerEngine.dayName(todayLd, isBn)
+                "gregorian" -> NativePrayerEngine.gregorian(todayLd, isBn)
+                "hijri" -> NativePrayerEngine.hijri(todayLd, isBn, hijriAdjust(prefs))
+                "bangla_date" -> NativePrayerEngine.banglaWithSeason(todayLd)
+                else -> null
+            }
+            if (!nat.isNullOrEmpty()) return nat
             return prefs.getString(fallbackKey, "") ?: ""
         }
         views.setTextBn(R.id.widget_day, dateText("day", "widget_day"))
-        views.setTextBn(R.id.widget_weather, prefs.getString("widget_weather", "") ?: "")
+        // আবহাওয়া শুধু অ্যাপ খুললে আপডেট হয় — ৬ ঘণ্টার বেশি পুরনো হলে ভুল তথ্য না দেখিয়ে লুকানো।
+        // (widget_weather_ts না থাকলে — পুরনো অ্যাপ-ভার্সনের ডেটা — আগের মতোই দেখায়।)
+        val weatherTs = (prefs.all["widget_weather_ts"] as? Number)?.toLong() ?: 0L
+        val weatherStale = weatherTs > 0L && (now.timeInMillis - weatherTs) > 6L * 3600L * 1000L
+        views.setTextBn(R.id.widget_weather, if (weatherStale) "" else (prefs.getString("widget_weather", "") ?: ""))
         views.setTextBn(R.id.widget_location, shortLocation(prefs.getString("widget_location", "") ?: ""))
         views.setTextBn(R.id.widget_gregorian, dateText("gregorian", "widget_gregorian"))
         views.setTextBn(R.id.widget_hijri, dateText("hijri", "widget_hijri"))
@@ -716,8 +823,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         // "পরের দিনের" হিজরি তারিখ দেখানো হয় (অ্যাপ বন্ধ থাকলেও)।
         run {
             val mgMs = ovTimes?.get("widget_maghrib_ms") ?: 0L
-            if (dIdx >= 0 && mgMs > 0L && now.timeInMillis >= mgMs) {
-                val nextHijri = prefs.getString("widget_d${dIdx}_hijri_next", null)
+            if (mgMs > 0L && now.timeInMillis >= mgMs) {
+                val nextHijri = if (dIdx >= 0) prefs.getString("widget_d${dIdx}_hijri_next", null)
+                else NativePrayerEngine.hijri(todayLd.plusDays(1), isBn, hijriAdjust(prefs))
                 if (!nextHijri.isNullOrEmpty()) views.setTextBn(R.id.widget_hijri, nextHijri)
             }
         }
@@ -729,7 +837,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         // থাকে, তাই এখানে নতুন কোনো prefs key লাগেনি — একই সংখ্যা থেকে
         // দিন/রাতের ব্যবধান বের করা হচ্ছে।
         try {
-            if (prefs.contains("widget_fajr_ms") && prefs.contains("widget_maghrib_ms")) {
+            if (hasData(prefs, "widget_fajr_ms") && hasData(prefs, "widget_maghrib_ms")) {
                 val ovDay = todayOverrides(prefs, now.timeInMillis)
                 val fajrMs = ovDay?.get("widget_fajr_ms") ?: prefs.getLong("widget_fajr_ms", 0L)
                 val maghribMs = ovDay?.get("widget_maghrib_ms") ?: prefs.getLong("widget_maghrib_ms", 0L)
@@ -759,7 +867,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             // তাই লেখায় "নিষিদ্ধ সময় (সূর্যোদয়)" দেখালেও রং না বদলানো সম্ভব ছিল।
             // এখন লেখায় নিষিদ্ধ সময় দেখালেই রং লাল — এক হিসাব, দুই ফলাফল নেই।
             val isForbidden = (waqtInfo?.key == "forbidden") ||
-                (if (prefs.contains("widget_sunrise_ms"))
+                (if (hasData(prefs, "widget_sunrise_ms"))
                     computeIsForbidden(prefs, now.timeInMillis)
                 else
                     prefs.getBoolean("widget_is_forbidden", false))

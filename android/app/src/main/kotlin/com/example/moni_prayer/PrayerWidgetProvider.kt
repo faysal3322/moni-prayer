@@ -13,7 +13,9 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.Typeface
 import android.os.Build
+import android.util.TypedValue
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.RelativeSizeSpan
@@ -550,6 +552,31 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         return bmp
     }
 
+    // ══ অটো ফন্ট-সাইজ (লেখা কেটে "..." হওয়া ঠেকাতে) ══
+    // RemoteViews-এ autoSizeTextType অনেক লঞ্চারে কাজ করে না, তাই Paint দিয়ে লেখার প্রস্থ
+    // মেপে সবচেয়ে বড় যে সাইজে লেখাটা জায়গায় ধরে সেটা এখানে হিসাব করে বসানো হয়।
+    private fun fitTextSp(
+        context: Context, text: String, availablePx: Float,
+        maxSp: Float, minSp: Float
+    ): Float {
+        if (text.isEmpty() || availablePx <= 0f) return maxSp
+        val tf = try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                Typeface.create(context.resources.getFont(R.font.bangla_widget), Typeface.BOLD)
+            } else Typeface.DEFAULT_BOLD
+        } catch (e: Exception) { Typeface.DEFAULT_BOLD }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.typeface = tf
+        val dm = context.resources.displayMetrics
+        var sp = maxSp
+        while (sp > minSp) {
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
+            if (paint.measureText(text) <= availablePx) return sp
+            sp -= 0.5f
+        }
+        return minSp
+    }
+
     private fun updateWidget(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -632,8 +659,23 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         if (waqtInfo != null) {
             // "/"-এর পর লাইন ভাঙা বন্ধ (U+2060 শূন্য-প্রস্থের জোড়ক): "দুহা/চাশত" এক লাইনে থাকবে;
             // আর স্পেসযুক্ত লম্বা নাম ("নিষিদ্ধ সময় (যাওয়াল)") স্পেসে ভেঙে দুই লাইনে যাবে।
-            views.setTextBn(R.id.widget_waqt_name, waqtInfo.name.replace("/", "/\u2060"))
-            views.setTextBn(R.id.widget_waqt_range, waqtInfo.range)
+            val nameText = bnify(waqtInfo.name.replace("/", "/\u2060"))
+            val rangeText = bnify(waqtInfo.range)
+            views.setTextViewText(R.id.widget_waqt_name, nameText)
+            views.setTextViewText(R.id.widget_waqt_range, rangeText)
+            // বাম কলামের প্রস্থ = (উইজেটের প্রস্থ − ২৪dp প্যাডিং) × 0.8/(0.8+1.4)
+            run {
+                val opts = try { appWidgetManager.getAppWidgetOptions(widgetId) } catch (e: Exception) { null }
+                val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+                if (wDp > 0) {
+                    val density = context.resources.displayMetrics.density
+                    val colPx = (wDp - 24f) * (0.8f / 2.2f) * density * 0.95f
+                    views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP,
+                        fitTextSp(context, nameText, colPx, 30f, 10f))
+                    views.setTextViewTextSize(R.id.widget_waqt_range, TypedValue.COMPLEX_UNIT_SP,
+                        fitTextSp(context, rangeText, colPx, 19f, 10f))
+                }
+            }
             views.setTextBn(R.id.widget_waqt_remaining_label, if (isBn) "ওয়াক্ত বাকি" else "Time left")
             val diffMs = waqtInfo.endMs - now.timeInMillis
             val remaining = if (diffMs < 0) "" else {

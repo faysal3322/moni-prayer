@@ -601,7 +601,10 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
 
     try {
       // weather: icon + temp + short description
-      final shortWeather = _weatherText.isEmpty ? '' : '$_weatherIcon $_weatherText';
+      // উইজেটে "অনুভব/feels" অংশ বাদ — জায়গা কম বলে ভেঙে যেত। মূল অ্যাপে (_weatherText) আগের মতোই থাকছে।
+      final shortWeather = (_weatherText.isEmpty || _weatherTemp == null)
+          ? ''
+          : '$_weatherIcon $_weatherTemp°C $_weatherDesc';
       await HomeWidget.saveWidgetData('widget_weather', shortWeather);
     } catch (e) { debugPrint('WIDGET ERROR (weather): $e'); }
 

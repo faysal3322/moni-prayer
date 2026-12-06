@@ -187,10 +187,7 @@
                 android:textSize="30sp"
                 android:maxLines="1"
                 android:singleLine="true"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8sp"
-                android:autoSizeMaxTextSize="30sp"
-                android:autoSizeStepGranularity="1sp"
+                android:ellipsize="none"
                 android:fontFamily="@font/bangla_widget"
                 android:textStyle="bold" />
 
@@ -207,10 +204,7 @@
                 android:shadowRadius="3"
                 android:textSize="19sp"
                 android:singleLine="true"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8sp"
-                android:autoSizeMaxTextSize="19sp"
-                android:autoSizeStepGranularity="1sp"
+                android:ellipsize="none"
                 android:fontFamily="@font/bangla_widget"
                 android:textStyle="bold" />
 

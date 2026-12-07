@@ -24,6 +24,7 @@ import 'dua_screen.dart';
 import 'quran_screen.dart';
 import 'daily_amal_screen.dart';
 import 'zakat_screen.dart';
+import 'hajj_type_screen.dart';
 import 'umrah_screen.dart';
 import 'hadith_screen.dart';
 import '../widgets/category_section.dart';
@@ -2050,18 +2051,11 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         gradient: const [Color(0xFF5C6BC0), Color(0xFF283593)],
         onTap: () => _openPage(RozaScreen(lang: lang)),
       ),
-      // TODO: হজ্ব পেজ তৈরি হলে এখানে সেটি খুলুন
       CategoryItem(
         label: isBn ? 'হজ্ব' : 'Hajj',
         icon: Icons.account_balance,
         gradient: const [Color(0xFF8D6E63), Color(0xFF4E342E)],
-        onTap: () => _comingSoon(lang),
-      ),
-      CategoryItem(
-        label: isBn ? 'ওমরাহ' : 'Umrah',
-        icon: Icons.view_in_ar,
-        gradient: const [Color(0xFF9CCC65), Color(0xFF558B2F)],
-        onTap: () => _openPage(UmrahScreen(lang: lang)),
+        onTap: () => _openPage(HajjTypeScreen(lang: lang)),
       ),
       CategoryItem(
         label: isBn ? 'যাকাত' : 'Zakat',

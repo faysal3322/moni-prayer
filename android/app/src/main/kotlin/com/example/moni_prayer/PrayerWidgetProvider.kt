@@ -781,7 +781,14 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         if (waqtInfo != null) {
             // "/"-এর পর লাইন ভাঙা বন্ধ (U+2060 শূন্য-প্রস্থের জোড়ক): "দুহা/চাশত" এক লাইনে থাকবে;
             // আর স্পেসযুক্ত লম্বা নাম ("নিষিদ্ধ সময় (যাওয়াল)") স্পেসে ভেঙে দুই লাইনে যাবে।
-            val nameText = bnify(waqtInfo.name.replace("/", "/\u2060"))
+            // "নিষিদ্ধ সময় (আসর ব্যতীত)" → দুই লাইন: "নিষিদ্ধ সময়" / "(আসর ব্যতীত)"।
+            // দুই লাইনের মোট উচ্চতা ডানের "সোমবার" (৩০sp এক লাইন)-এর সমান রাখা হয়।
+            // অন্য নাম এক লাইনে থাকে; স্পেস NBSP করা যাতে নিজে নিজে ভেঙে না যায়।
+            val twoLine = waqtInfo.name.contains(" (")
+            val nameText = bnify(
+                if (twoLine) waqtInfo.name.replace(" (", "\n(")
+                else waqtInfo.name.replace("/", "/\u2060").replace(' ', '\u00A0')
+            )
             val rangeText = bnify(waqtInfo.range)
             views.setTextViewText(R.id.widget_waqt_name, nameText)
             views.setTextViewText(R.id.widget_waqt_range, rangeText)
@@ -794,8 +801,11 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                     // নিরাপদ প্রস্থ: ২৪dp প্যাডিং + ৮dp লঞ্চারের মার্জিন বাদ, তারপর ১২% সেফটি
                     // (বাংলা যুক্তাক্ষর/বোল্ড/শ্যাডো মাপের চেয়ে একটু বেশি জায়গা নেয়)
                     val colPx = (wDp - 32f) * (0.8f / 2.2f) * density * 0.88f
-                    views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP,
-                        fitTextSp(context, nameText, colPx, 30f, 8f))
+                    val nameSp = if (twoLine) {
+                        // প্রতিটি লাইন আলাদা মেপে ছোটটা নেওয়া; সর্বোচ্চ ১৫.৫sp = ২ লাইন ≈ ৩০sp এক লাইন
+                        nameText.split("\n").minOf { fitTextSp(context, it, colPx, 15.5f, 8f) }
+                    } else fitTextSp(context, nameText, colPx, 30f, 8f)
+                    views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP, nameSp)
                     views.setTextViewTextSize(R.id.widget_waqt_range, TypedValue.COMPLEX_UNIT_SP,
                         fitTextSp(context, rangeText, colPx, 19f, 10f))
                 }

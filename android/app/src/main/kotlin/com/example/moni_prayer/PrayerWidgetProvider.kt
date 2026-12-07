@@ -461,6 +461,17 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         try { scheduleWatchdog(context) } catch (e: Exception) { }
     }
 
+    // উইজেট রিসাইজ/রোটেট হলে ফন্ট-সাইজ নতুন প্রস্থ অনুযায়ী আবার হিসাব হবে
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        try { updateWidget(context, appWidgetManager, appWidgetId) } catch (e: Exception) { }
+    }
+
     // ══ ফিক্স: উইজেটের মিনিট-অ্যালার্ম চেইন মরে গিয়ে উইজেট আটকে যাওয়া ══
     // AlarmManager-এর অ্যালার্ম ফোন রিস্টার্ট দিলে, ঘড়ি/তারিখ/টাইমজোন বদলালে
     // বা অ্যাপ আপডেট হলে মুছে যায় — তখন কেউ উইজেটকে আর জাগাত না এবং অ্যাপ না
@@ -660,11 +671,13 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         } catch (e: Exception) { Typeface.DEFAULT_BOLD }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.typeface = tf
+        paint.isFakeBoldText = true
         val dm = context.resources.displayMetrics
         var sp = maxSp
         while (sp > minSp) {
             paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
-            if (paint.measureText(text) <= availablePx) return sp
+            // + sp*0.35 : শেষ অক্ষরের (যেমন "ত্") বাড়তি বেরিয়ে থাকা অংশের জন্য জায়গা
+            if (paint.measureText(text) + sp * 0.35f * dm.scaledDensity <= availablePx) return sp
             sp -= 0.5f
         }
         return minSp
@@ -778,7 +791,9 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                 val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
                 if (wDp > 0) {
                     val density = context.resources.displayMetrics.density
-                    val colPx = (wDp - 24f) * (0.8f / 2.2f) * density * 0.95f
+                    // নিরাপদ প্রস্থ: ২৪dp প্যাডিং + ৮dp লঞ্চারের মার্জিন বাদ, তারপর ১২% সেফটি
+                    // (বাংলা যুক্তাক্ষর/বোল্ড/শ্যাডো মাপের চেয়ে একটু বেশি জায়গা নেয়)
+                    val colPx = (wDp - 32f) * (0.8f / 2.2f) * density * 0.88f
                     views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP,
                         fitTextSp(context, nameText, colPx, 30f, 8f))
                     views.setTextViewTextSize(R.id.widget_waqt_range, TypedValue.COMPLEX_UNIT_SP,

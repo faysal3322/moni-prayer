@@ -185,8 +185,7 @@
                 android:shadowDy="1"
                 android:shadowRadius="3"
                 android:textSize="30sp"
-                android:maxLines="1"
-                android:singleLine="true"
+                android:maxLines="2"
                 android:ellipsize="none"
                 android:fontFamily="@font/bangla_widget"
                 android:textStyle="bold" />

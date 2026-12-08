@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/app_language.dart';
+import '../utils/app_theme.dart';
 import 'umrah_screen.dart';
 
 /// হোমের "হজ্ব" ক্যাটাগরির প্রবেশ পাতা — হজ্বের ধরন নির্বাচন।
@@ -12,10 +13,17 @@ class HajjTypeScreen extends StatelessWidget {
   final AppLanguage lang;
   const HajjTypeScreen({super.key, required this.lang});
 
+  // সবুজ গোল আইকন ও সোনালি রেখা — দুই মোডেই একই
   static const Color _green = Color(0xFF0B4D36);
   static const Color _gold = Color(0xFFC9A24B);
-  static const Color _bg = Color(0xFFF6F1E4);
-  static const Color _ink = Color(0xFF3B1F14);
+
+  // মোড অনুযায়ী বদলায়: লাইট = ক্রিম/সাদা, ডার্ক = কালো
+  static bool get _dark => AppTheme.isDark;
+  static Color get _bg => _dark ? AppTheme.background : const Color(0xFFF6F1E4);
+  static Color get _cardBg => _dark ? AppTheme.cardBg : Colors.white;
+  static Color get _title => _dark ? AppTheme.gold : _green;
+  static Color get _ink => _dark ? AppTheme.textPrimary : const Color(0xFF3B1F14);
+  static Color get _line => _dark ? Colors.white12 : const Color(0x22000000);
 
   bool get _bn => lang.isBn;
   String _t(String bn, String en) => _bn ? bn : en;
@@ -79,30 +87,29 @@ class HajjTypeScreen extends StatelessWidget {
                       children: [
                         Text(
                           _t('হজ্বের ধরন নির্বাচন', 'Choose Hajj type'),
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w700,
-                              color: _green),
+                              color: _title),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _t('আপনি কোন হজ্ব বা উমরা করছেন?',
                               'Which Hajj or Umrah are you performing?'),
-                          style: const TextStyle(fontSize: 16, color: _ink),
+                          style: TextStyle(fontSize: 16, color: _ink),
                         ),
                       ],
                     ),
                   ),
                   Material(
-                    color: Colors.white,
-                    shape: const CircleBorder(
-                        side: BorderSide(color: Color(0x22000000))),
+                    color: _cardBg,
+                    shape: CircleBorder(side: BorderSide(color: _line)),
                     elevation: 2,
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => Navigator.pop(context),
-                      child: const Padding(
-                        padding: EdgeInsets.all(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
                         child: Icon(Icons.close, color: _ink, size: 22),
                       ),
                     ),
@@ -110,7 +117,7 @@ class HajjTypeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0x22000000)),
+            Divider(height: 1, color: _line),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.all(16),
@@ -127,8 +134,8 @@ class HajjTypeScreen extends StatelessWidget {
 
   Widget _card(BuildContext context, _HajjType t) {
     return Material(
-      color: Colors.white,
-      elevation: 3,
+      color: _cardBg,
+      elevation: _dark ? 0 : 3,
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
@@ -167,10 +174,10 @@ class HajjTypeScreen extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         Text(t.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w700,
-                                color: _green)),
+                                color: _title)),
                         if (t.badge != null)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -188,7 +195,7 @@ class HajjTypeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(t.subtitle,
-                        style: const TextStyle(fontSize: 15, color: _ink)),
+                        style: TextStyle(fontSize: 15, color: _ink)),
                   ],
                 ),
               ),

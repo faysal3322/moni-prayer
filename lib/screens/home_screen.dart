@@ -377,7 +377,7 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       return {'name': isBn ? 'তাহাজ্জুদ' : 'Tahajjud', 'range': range(lastThird, pt.fajr), 'end': nextFajr};
     }
     if (now.isAfter(nightIsha) && now.isBefore(nextFajr)) {
-      return {'name': isBn ? 'রাত' : 'Night', 'range': range(nightIsha, lastThird), 'end': lastThird};
+      return {'name': isBn ? 'ইশা' : 'Isha', 'range': range(nightIsha, lastThird), 'end': lastThird};
     }
     return null;
   }
@@ -2406,9 +2406,9 @@ class _ClockCardState extends State<_ClockCard> with SingleTickerProviderStateMi
       // নেয় — কোনো ওভারল্যাপ থাকে না।
       return {'name': isBn ? 'তাহাজ্জুদ' : 'Tahajjud', 'start': lastThird, 'end': pt.fajr};
     }
-    // বাকি সময়টুকু (এশার পর, তাহাজ্জুদ শুরুর আগ পর্যন্ত)
+    // বাকি সময়টুকু (এশার পর, তাহাজ্জুদ শুরুর আগ পর্যন্ত) — নাম "ইশা"ই থাকবে
     if (now.isAfter(nightIsha)) {
-      return {'name': isBn ? 'এশা পরবর্তী সময়' : 'Post-Isha', 'start': nightIsha, 'end': lastThird};
+      return {'name': isBn ? 'ইশা' : 'Isha', 'start': nightIsha, 'end': lastThird};
     }
     return null;
   }

@@ -417,7 +417,8 @@ class PrayerWidgetProvider : AppWidgetProvider() {
             nowMs > nightIsha && nowMs >= lastThird && nowMs < nextFajr ->
                 WaqtInfo(if (isBn) "তাহাজ্জুদ" else "Tahajjud", range(lastThird, fajr), nextFajr, stage)
             nowMs > nightIsha && nowMs < nextFajr ->
-                WaqtInfo(if (isBn) "রাত" else "Night", range(nightIsha, lastThird), lastThird, stage)
+                // ইশার পর থেকে তাহাজ্জুদ শুরুর আগ পর্যন্ত (মধ্যরাতের পরেও) নাম "ইশা" থাকবে, "রাত" নয়
+                WaqtInfo(if (isBn) "ইশা" else "Isha", range(nightIsha, lastThird), lastThird, stage)
             else -> { nullReason = "E4"; null }
         }
     }

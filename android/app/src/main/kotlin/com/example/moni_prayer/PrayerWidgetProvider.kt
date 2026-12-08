@@ -805,7 +805,16 @@ class PrayerWidgetProvider : AppWidgetProvider() {
                         // প্রতিটি লাইন আলাদা মেপে ছোটটা নেওয়া; সর্বোচ্চ ১৫.৫sp = ২ লাইন ≈ ৩০sp এক লাইন
                         nameText.split("\n").minOf { fitTextSp(context, it, colPx, 15.5f, 8f) }
                     } else fitTextSp(context, nameText, colPx, 30f, 8f)
-                    views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP, nameSp)
+                    // ওয়াক্তের নাম (বামে, যেমন "ইশা") আর বারের নাম (ডানে, যেমন "মঙ্গলবার") — দুটোর ফন্ট সাইজ
+                    // একই রাখা হয়: দুটোর মধ্যে যে সাইজে দুটোই জায়গায় ধরে সেই ছোটটা দুই জায়গাতেই বসে।
+                    // (আগে ডানেরটা XML autoSize-এ আলাদা সাইজ নিত, তাই দুটো মিলত না।)
+                    // দুই লাইনের নামের (নিষিদ্ধ সময়) ক্ষেত্রে বামের সাইজ আলাদা থাকে, ডানেরটা নিজের মতো।
+                    val rightPx = (wDp - 32f) * (1.4f / 2.2f) * density * 0.88f
+                    val daySp = fitTextSp(context, dateText("day", "widget_day"), rightPx, 30f, 8f)
+                    val sharedSp = if (twoLine) nameSp else minOf(nameSp, daySp)
+                    views.setTextViewTextSize(R.id.widget_waqt_name, TypedValue.COMPLEX_UNIT_SP, sharedSp)
+                    views.setTextViewTextSize(R.id.widget_day, TypedValue.COMPLEX_UNIT_SP,
+                        if (twoLine) daySp else sharedSp)
                     views.setTextViewTextSize(R.id.widget_waqt_range, TypedValue.COMPLEX_UNIT_SP,
                         fitTextSp(context, rangeText, colPx, 19f, 10f))
                 }

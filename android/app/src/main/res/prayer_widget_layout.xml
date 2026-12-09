@@ -1,0 +1,625 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ══ গঠন: FrameLayout (widget_root — ক্লিকের জন্য) ভেতরে ২টা জিনিস ══
+     ১) widget_bg: গোল কোণের একটা ImageView; এর রং Kotlin থেকে সময় অনুযায়ী বদলায়
+        (setColorFilter) — তাই পুরো উইজেটে একটাই রং, গ্র্যাডিয়েন্ট নেই।
+     ২) widget_content: আগের পুরো লেআউট (কিছুই বদলায়নি)। -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ImageView
+    android:id="@+id/widget_bg"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="fitXY"
+    android:contentDescription="@null"
+    android:src="@drawable/widget_bg_shape" />
+
+<!-- নিষিদ্ধ সময়ের লাল ব্যাকগ্রাউন্ড: আলাদা ImageView, সাধারণত লুকানো (gone)।
+     Kotlin শুধু visibility বদলায় — আকাশের রংয়ের ফিল্টারের সাথে কোনো জট নেই। -->
+<ImageView
+    android:id="@+id/widget_bg_forbidden"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:scaleType="fitXY"
+    android:contentDescription="@null"
+    android:visibility="gone"
+    android:src="@drawable/widget_bg_forbidden_shape" />
+
+<LinearLayout
+    android:id="@+id/widget_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="10dp">
+
+    <!-- ══ উপরে: সময় (বাম) + লোকেশন ও আবহাওয়া (ডান) ══ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="top">
+
+        <!-- ঘড়ি এখন TextClock: সিস্টেম নিজেই প্রতি মিনিটে আপডেট করে, AlarmManager/অ্যাপ
+             বেঁচে থাকা লাগে না — তাই ঘড়ি আর কখনো পিছিয়ে থাকবে না। -->
+        <!-- বাইরের wrapper: উচ্চতা = সারির পুরো উচ্চতা, ভেতরের ঘড়ি উপর-নিচে মাঝখানে বসে,
+             যাতে ডানের লোকেশন+আবহাওয়া ব্লকের সাথে দুই পাশ ব্যালেন্স থাকে। -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="start|center_vertical">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="start|bottom">
+
+            <TextClock
+                android:id="@+id/widget_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="55sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
+
+            <TextClock
+                android:id="@+id/widget_time_bn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="40sp"
+                android:fontFamily="@font/bangla_num"
+                android:textStyle="bold"
+                android:includeFontPadding="true"
+                android:singleLine="true"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_ampm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:layout_marginBottom="4dp"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="end|center_vertical">
+
+            <TextView
+                android:id="@+id/widget_location"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#D6FBFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:maxWidth="200dp" />
+
+            <TextView
+                android:id="@+id/widget_weather"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="14sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:maxWidth="200dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- একটা পাতলা আলাদাকারী লাইন (RemoteViews-এ <View> সাপোর্ট করে না, তাই TextView দিয়ে) -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="0dp"
+        android:layout_marginBottom="2dp"
+        android:background="#88FFFFFF"
+        android:text="" />
+
+    <!-- ══ মাঝে: নামাজের ওয়াক্ত (বাম) | দিন-তারিখ (ডান) ══ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <!-- বাম: নামাজের ওয়াক্ত -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.8"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_waqt_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="30sp"
+                android:maxLines="2"
+                android:ellipsize="none"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_waqt_range"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-2dp"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="19sp"
+                android:singleLine="true"
+                android:ellipsize="none"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_waqt_remaining_label"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:text=""
+                android:textColor="#E8B4F5"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_waqt_remaining_value"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="21sp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="21sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- ডান: দিন + তারিখসমূহ -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.4"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_day"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="30sp"
+                android:singleLine="true"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end" />
+
+            <TextView
+                android:id="@+id/widget_gregorian"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:text=""
+                android:textColor="#FFFFFF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end" />
+
+            <TextView
+                android:id="@+id/widget_hijri"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:text=""
+                android:textColor="#E8B4F5"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end" />
+
+            <TextView
+                android:id="@+id/widget_bangla_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:text=""
+                android:textColor="#A5F3FF"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:singleLine="true"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="18sp"
+                android:autoSizeStepGranularity="1sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold"
+                android:gravity="end" />
+
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ══ নতুন: মাঝের অংশ (ওয়াক্ত | তারিখ) ও নিচের সময়ের সারির মাঝে উজ্জ্বল
+         সাদা আনুভূমিক লাইন। রং বদলাতে চাইলে android:background এর hex বদলান
+         (#FFFFFFFF = পুরো উজ্জ্বল সাদা)। (RemoteViews-এ <View> চলে না, তাই
+         উপরের লাইনের মতোই TextView) ══ -->
+    <TextView
+        android:id="@+id/widget_divider_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="6dp"
+        android:background="#FFFFFFFF"
+        android:text="" />
+
+    <!-- ══ নিচে: সাহরি শেষ | সূর্যোদয় | সূর্যাস্ত | ইফতার শুরু (কোনো আইকন ছাড়া) ══ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_sehri_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="সাহরি"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_sehri"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_sunrise_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="সূর্যোদয়"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="15sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_sunrise"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_sunset_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="সূর্যাস্ত"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_sunset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_iftar_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ইফতার"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_iftar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- ══ দিন = সাহরি (ফজর) থেকে ইফতার (মাগরিব) পর্যন্ত সময়ের ব্যবধান।
+             রাত = বাকি ২৪ ঘণ্টা (দিন বাদ দিয়ে)। মূল অ্যাপের ClockCard-এর
+             _bottomTimeCol-এ যেভাবে "দিন"/"রাত" দেখানো হয় তার সাথে মিলিয়ে
+             widget-এও যোগ করা হলো — একই স্টাইল/ফন্ট সাইজ (14sp লেবেল,
+             16sp মান, #00E676, bold) অবিকল কপি করা হয়েছে যাতে ৬টা কলামই
+             একই রকম দেখায়। ══ -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_day_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="দিন"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_day_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_night_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="রাত"
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="16sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_night_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="#5CFFA8"
+                android:shadowColor="#B3000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:textSize="18sp"
+                android:fontFamily="@font/bangla_widget"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- নিচে alert — অপরিবর্তিত রাখা হয়েছে -->
+    <TextView
+        android:id="@+id/widget_alert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:background="@drawable/widget_alert_bg"
+        android:text=""
+        android:textColor="#FFE680"
+        android:shadowColor="#B3000000"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:textSize="14sp"
+        android:fontFamily="@font/bangla_widget"
+        android:textStyle="bold"
+        android:gravity="start"
+        android:maxLines="10"
+        android:ellipsize="end" />
+
+</LinearLayout>
+
+</FrameLayout>

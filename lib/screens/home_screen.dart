@@ -924,6 +924,9 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
       // সামনে এলেই সাথে সাথে widget নতুন করে আপডেট করা হচ্ছে, যাতে
       // হোমস্ক্রিনে ফিরে গেলে সঠিক ওয়াক্ত/সময় দেখা যায়।
       _updateHomeWidget();
+      // নামাজের সময়/লোকেশন/তারিখ বদলে থাকতে পারে — শেষ schedule ৬ ঘণ্টার
+      // বেশি পুরনো হলে নোটিফিকেশন নতুন করে বসানো হচ্ছে।
+      NotificationHelper.ensureFresh();
     }
   }
 

@@ -16,6 +16,7 @@ import '../utils/zakat_helper.dart';
 import '../utils/umrah_progress.dart';
 import '../utils/umrah_text_prefs.dart';
 import '../main.dart';
+import 'notification_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final AppLanguage lang;
@@ -318,6 +319,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ]),
+
+          const SizedBox(height: 24),
+
+          // নোটিফিকেশন (নামাজ/নফল/নিষিদ্ধ সময়/রোজা — চালু-বন্ধ, টেস্ট, অনুমতি)
+          _sectionTitle(isBn ? 'নোটিফিকেশন' : 'Notifications'),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => NotificationSettingsScreen(lang: lang),
+              )),
+              icon: const Icon(Icons.notifications_active),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(isBn ? 'নোটিফিকেশন সেটিংস' : 'Notification settings'),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
 
           const SizedBox(height: 24),
 

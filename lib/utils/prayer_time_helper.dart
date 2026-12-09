@@ -22,7 +22,10 @@ class PrayerTimeHelper {
   // অপেক্ষা) — ৯০ দিনের জন্য ৯০ বার GPS ডাকা অসম্ভব। তাই এখানে GPS না
   // ডেকে শেষবার সফলভাবে cache করা লোকেশন (lat/lng) একবার পড়ে সব দিনের
   // হিসাব করা হয়। হিসাবের মেথড/মাযহাব getPrayerTimes()-এর সাথে হুবহু এক।
-  static Future<List<PrayerTimes>> getPrayerTimesRange({required int days}) async {
+  static Future<List<PrayerTimes>> getPrayerTimesRange({
+    required int days,
+    int startOffset = 0, // ০ = আজ থেকে শুরু; -১ = গতকাল থেকে (তাহাজ্জুদ/রোজার হিসাবে লাগে)
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final coords = _fallback(prefs.getDouble('lat'), prefs.getDouble('lng'));
     final myCoordinates = Coordinates(coords[0], coords[1]);
@@ -31,7 +34,7 @@ class PrayerTimeHelper {
     for (var i = 0; i < days; i++) {
       final params = CalculationMethod.karachi.getParameters();
       params.madhab = Madhab.hanafi;
-      final day = DateTime(now.year, now.month, now.day + i, 12);
+      final day = DateTime(now.year, now.month, now.day + startOffset + i, 12);
       out.add(PrayerTimes(myCoordinates, DateComponents.from(day), params));
     }
     return out;

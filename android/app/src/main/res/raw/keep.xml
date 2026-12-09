@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release build-এ resource shrinking যেন নামে-রেফার-করা notification আইকনটা
+     মুছে না ফেলে (flutter_local_notifications আইকন নাম দিয়ে খোঁজে)। -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_prayer" />

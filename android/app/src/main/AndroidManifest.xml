@@ -41,6 +41,12 @@
          notification) মুছে যায় — এই পারমিশন + প্যাকেজের নিজস্ব
          boot receiver দিয়ে রিস্টার্টের পর সেগুলো আবার সক্রিয় হয়। -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- notification আসার সময় ভাইব্রেশনের জন্য -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Settings → নোটিফিকেশন থেকে "ব্যাটারি সীমাবদ্ধতা বন্ধ করুন" বাটনের জন্য:
+         Xiaomi/Oppo/Vivo ইত্যাদি ফোনে ব্যাটারি সেভার অ্যাপের alarm/notification
+         আটকে দেয় — এই অনুমতি পেলে নামাজের সময় নোটিফিকেশন ঠিকমতো আসে। -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:label="MONI PRAYER"

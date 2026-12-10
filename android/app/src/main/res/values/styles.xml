@@ -10,4 +10,11 @@
     <style name="NormalTheme" parent="@style/Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <!-- পূর্ণ-পর্দা অ্যালার্ট activity: স্বচ্ছ উইন্ডো (পপ-আপ মোডে পেছনের অ্যাপ আবছা দেখা যায়) -->
+    <style name="AlertTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
+    </style>
 </resources>

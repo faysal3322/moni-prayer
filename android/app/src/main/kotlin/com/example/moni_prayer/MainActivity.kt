@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.net.Uri
 import android.os.Environment
+import android.provider.Settings
 import android.provider.MediaStore
 import com.ryanheise.audioservice.AudioServiceFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -22,6 +24,7 @@ import java.io.File
 class MainActivity: AudioServiceFragmentActivity() {
 
     private val BACKUP_CHANNEL = "com.example.moni_prayer/backup"
+    private val ALERT_CHANNEL = "com.example.moni_prayer/alerts"
 
     private val tickReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -41,6 +44,8 @@ class MainActivity: AudioServiceFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        registerAlertChannel(flutterEngine)
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, BACKUP_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 // Saves a text file into the public Download folder.
@@ -56,6 +61,71 @@ class MainActivity: AudioServiceFragmentActivity() {
                         result.success(savedPath)
                     } catch (e: Exception) {
                         result.error("SAVE_FAILED", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun registerAlertChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ALERT_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                // Flutter থেকে অ্যালার্টের তালিকা (JSON) নিয়ে native alarm বসায়
+                "schedule" -> {
+                    val json = call.argument<String>("json") ?: "{}"
+                    result.success(AlertScheduler.save(applicationContext, json))
+                }
+                "cancel" -> {
+                    AlertScheduler.clear(applicationContext)
+                    result.success(true)
+                }
+                // seconds সেকেন্ড পরে (০ = এখনই) একটা টেস্ট অ্যালার্ট
+                "test" -> {
+                    val seconds = call.argument<Int>("seconds") ?: 10
+                    val data = HashMap<String, String>()
+                    for (key in listOf("heading", "message", "kind", "ok", "hint")) {
+                        call.argument<String>(key)?.let { data[key] = it }
+                    }
+                    AlertScheduler.scheduleTest(applicationContext, seconds, data)
+                    result.success(true)
+                }
+                "canDrawOverlays" -> result.success(Settings.canDrawOverlays(this))
+                "requestOverlay" -> {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + packageName)
+                            )
+                        )
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                // Xiaomi/MIUI/HyperOS-এর অ্যাপ-অনুমতির পাতা (ব্যাকগ্রাউন্ডে পপ-আপ, লক স্ক্রিনে দেখান)
+                "openMiuiPermissions" -> {
+                    try {
+                        val i = Intent("miui.intent.action.APP_PERM_EDITOR")
+                        i.setClassName(
+                            "com.miui.securitycenter",
+                            "com.miui.permcenter.permissions.PermissionsEditorActivity"
+                        )
+                        i.putExtra("extra_pkgname", packageName)
+                        startActivity(i)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        try {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + packageName)
+                                )
+                            )
+                        } catch (e2: Exception) {
+                        }
+                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()

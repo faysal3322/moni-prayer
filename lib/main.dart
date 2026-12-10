@@ -47,9 +47,11 @@ void main() async {
   // শিডিউল হয়। প্রতিদিনের সময় (আসর, সূর্যোদয় ইত্যাদি) পাল্টায় বলেই
   // schedulePrayerNotifications প্রতিবার আগেরগুলো বাতিল করে নতুন করে বসায়।
   // ব্যাকগ্রাউন্ডে চলে যাতে অ্যাপ চালু হতে দেরি না হয়।
+  // আগে schedule, তারপর অনুমতি চাওয়া — অনুমতির সিস্টেম-স্ক্রিন কখনো আটকে
+  // থাকলেও যেন schedule করা আটকে না যায়।
   NotificationHelper.init().then((_) async {
-    await NotificationHelper.requestPermission();
     await NotificationHelper.schedulePrayerNotifications();
+    await NotificationHelper.requestPermission();
   });
 
   runApp(MoniPrayerApp(initialLang: lang, userName: userName, initialDark: isDark));

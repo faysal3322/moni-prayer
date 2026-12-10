@@ -43,6 +43,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- notification আসার সময় ভাইব্রেশনের জন্য -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- "অন্য অ্যাপের উপর দেখানো": ফোন চালু থাকা অবস্থায় (অন্য অ্যাপে থাকলেও) নামাজ/রোজার
+         পপ-আপ অ্যালার্ট দেখানোর জন্য। এটা ব্যবহারকারীকে সেটিংস থেকে নিজে চালু করতে হয়
+         (Settings → নোটিফিকেশন → বাটন)। -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Settings → নোটিফিকেশন থেকে "ব্যাটারি সীমাবদ্ধতা বন্ধ করুন" বাটনের জন্য:
          Xiaomi/Oppo/Vivo ইত্যাদি ফোনে ব্যাটারি সেভার অ্যাপের alarm/notification
          আটকে দেয় — এই অনুমতি পেলে নামাজের সময় নোটিফিকেশন ঠিকমতো আসে। -->
@@ -92,6 +96,28 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ══ পূর্ণ-পর্দা অ্যালার্ট (লক স্ক্রিন + পপ-আপ) ══ -->
+        <activity
+            android:name=".AlertActivity"
+            android:exported="false"
+            android:theme="@style/AlertTheme"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|fontScale" />
+        <receiver android:name=".AlertReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

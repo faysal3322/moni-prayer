@@ -28,6 +28,8 @@ import 'hajj_type_screen.dart';
 import 'umrah_screen.dart';
 import 'hadith_screen.dart';
 import '../widgets/category_section.dart';
+import '../widgets/qibla_compass.dart';
+import 'qibla_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -2102,12 +2104,11 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         gradient: const [Color(0xFF42A5F5), Color(0xFF1565C0)],
         onTap: () => _openPage(CalendarScreen(lang: lang, onDataChanged: widget.onRefresh)),
       ),
-      // TODO: কিবলা পেজ তৈরি হলে এখানে সেটি খুলুন
       CategoryItem(
         label: isBn ? 'কিবলা' : 'Qibla',
         icon: Icons.explore,
         gradient: const [Color(0xFF26C6DA), Color(0xFF00838F)],
-        onTap: () => _comingSoon(lang),
+        onTap: () => _openPage(QiblaScreen(lang: lang)),
       ),
       // TODO: মসজিদ (কাছের মসজিদ) পেজ তৈরি হলে এখানে সেটি খুলুন
       CategoryItem(
@@ -2191,6 +2192,13 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
             CategorySection(
               title: lang.isBn ? 'ক্যাটাগরি' : 'Categories',
               items: _categoryItems(lang),
+            ),
+            const SizedBox(height: 16),
+
+            // কম্পাস (কিবলা) সেকশন — ক্যাটাগরির ঠিক নিচে
+            QiblaHomeCard(
+              lang: lang,
+              onOpen: () => _openPage(QiblaScreen(lang: lang)),
             ),
             const SizedBox(height: 16),
 

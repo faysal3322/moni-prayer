@@ -34,7 +34,7 @@ android {
         release {
             signingConfig signingConfigs.debug
             // flutter_local_notifications (Gson) এর জন্য R8 keep rules
-            proguardFiles getDefaultProguardFile('proguard-android.pro'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../utils/alert_bridge.dart';
 import '../utils/app_language.dart';
 import '../utils/app_theme.dart';
 import '../utils/notification_helper.dart';
@@ -17,12 +18,32 @@ class NotificationSettingsScreen extends StatefulWidget {
 }
 
 class _NotificationSettingsScreenState
-    extends State<NotificationSettingsScreen> {
+    extends State<NotificationSettingsScreen> with WidgetsBindingObserver {
   bool _loaded = false;
+  bool _overlayOk = false;
+
+  Future<void> _refreshOverlay() async {
+    final ok = await AlertBridge.canDrawOverlays();
+    if (mounted) setState(() => _overlayOk = ok);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // অনুমতির সেটিংস থেকে ফিরে এলে অবস্থা আবার দেখে নেওয়া
+    if (state == AppLifecycleState.resumed) _refreshOverlay();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshOverlay();
     NotificationPrefs.load().then((_) {
       if (mounted) setState(() => _loaded = true);
     });
@@ -100,14 +121,49 @@ class _NotificationSettingsScreenState
                 _title(isBn ? 'স্ক্রিন বন্ধ থাকলে' : 'When screen is off'),
                 const SizedBox(height: 8),
                 _switch(
-                  isBn ? 'স্ক্রিন জ্বালান ও lock screen-এ দেখান' : 'Wake screen & show on lock screen',
+                  isBn ? 'পূর্ণ-পর্দা অ্যালার্ট' : 'Full-screen alerts',
                   isBn
-                      ? 'ফোন লক বা স্ক্রিন বন্ধ থাকলেও নোটিফিকেশন আসামাত্র স্ক্রিন জ্বলে উঠবে'
-                      : 'Screen lights up and shows the notification even if the phone is locked',
+                      ? 'লক/বন্ধ স্ক্রিনে পুরো পৃষ্ঠা জুড়ে (টান দিলে চলে যায়), ফোন চালু থাকলে পপ-আপ কার্ড — প্রতিটা নামাজ, নিষিদ্ধ সময়, রোজা ও সেহরি-ইফতারে'
+                      : 'Full page on the lock screen (swipe up to dismiss), pop-up card when the phone is on — for every prayer, forbidden time, fast, sehri & iftar',
                   NotificationPrefs.wakeScreen,
                   (v) async {
                     await _toggle(NotificationPrefs.setWakeScreen, v);
                     if (v) await NotificationHelper.requestAllPermissions();
+                  },
+                ),
+                _button(
+                  _overlayOk ? Icons.check_circle : Icons.layers,
+                  _overlayOk
+                      ? (isBn ? '"অন্য অ্যাপের উপর দেখানো" অনুমতি দেওয়া আছে' : '"Display over other apps" is allowed')
+                      : (isBn ? '"অন্য অ্যাপের উপর দেখানো" অনুমতি দিন (ফোন চালু থাকলে পপ-আপের জন্য)' : 'Allow "Display over other apps" (for pop-ups while the phone is on)'),
+                  () async {
+                    await AlertBridge.requestOverlay();
+                  },
+                ),
+                _button(
+                  Icons.phone_android,
+                  isBn ? 'Xiaomi: "ব্যাকগ্রাউন্ডে পপ-আপ" ও "লক স্ক্রিনে দেখান" অনুমতি খুলুন' : 'Xiaomi: open "pop-up in background" & "lock screen" permissions',
+                  () async {
+                    await AlertBridge.openMiuiPermissions();
+                  },
+                ),
+                _button(
+                  Icons.fullscreen,
+                  isBn ? 'পূর্ণ-পর্দা অ্যালার্ট টেস্ট (১০ সেকেন্ড পরে)' : 'Test full-screen alert (in 10 seconds)',
+                  () async {
+                    final ok = await AlertBridge.test(
+                      seconds: 10,
+                      heading: isBn ? 'আসর' : 'Asr',
+                      message: isBn
+                          ? 'আসর এর ওয়াক্ত শুরু হয়েছে\n০৩:৩৪ PM - ০৫:১০ PM'
+                          : 'Asr time has started\n03:34 PM - 05:10 PM',
+                      kind: 'fard',
+                      ok: isBn ? 'ঠিক আছে' : 'OK',
+                      hint: isBn ? 'বন্ধ করতে উপরের দিকে টানুন' : 'Swipe up to dismiss',
+                    );
+                    _snack(ok
+                        ? (isBn ? '১০ সেকেন্ডে আসবে — এখন ফোন লক করুন, অথবা অন্য অ্যাপে চলে যান' : 'Arrives in 10 seconds — lock the phone or switch to another app')
+                        : (isBn ? 'এই ফোনে পূর্ণ-পর্দা অ্যালার্ট চালু করা যায়নি' : 'Full-screen alerts are unavailable on this device'));
                   },
                 ),
                 const SizedBox(height: 20),

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'alert_bridge.dart';
 import 'app_language.dart';
 import 'date_helper.dart';
 import 'notification_prefs.dart';
@@ -65,7 +66,15 @@ class _ChannelDef {
 class _Notif {
   final String channel;
   final String title;
+
+  /// পূর্ণ-পর্দা অ্যালার্টের বড় শিরোনাম (না দিলে [title])।
+  final String? heading;
+
+  /// lock screen/ভাঁজ-করা অবস্থায় দেখানো ছোট লেখা (এক লাইনে ধরে এমন)।
   final String body;
+
+  /// ভাঁজ খুললে দেখানো পূর্ণ লেখা (না দিলে [body]-ই)।
+  final String? detail;
   final DateTime at;
 
   /// true হলে "alarm" category (Do Not Disturb-এও ফরজ নামাজ পৌঁছাতে পারে)।
@@ -77,7 +86,9 @@ class _Notif {
   const _Notif({
     required this.channel,
     required this.title,
+    this.heading,
     required this.body,
+    this.detail,
     required this.at,
     this.alarmCategory = false,
     this.wake = true,
@@ -140,6 +151,10 @@ class NotificationHelper {
   static String? lastError;
 
   static Future<void>? _initFuture;
+  /// native পূর্ণ-পর্দা অ্যালার্ট চালু থাকলে প্লাগিনের নিজের full-screen intent বন্ধ
+  /// (নইলে একই সময়ে দুটো পূর্ণ-পর্দা খুলত)।
+  static bool _nativeAlerts = false;
+
   static bool _busy = false;
   static bool _rerun = false;
 
@@ -262,7 +277,8 @@ class NotificationHelper {
     final n = _Notif(
       channel: _chWaqt,
       title: isBn ? 'টেস্ট নোটিফিকেশন' : 'Test notification',
-      body: isBn
+      body: isBn ? 'ঠিকমতো কাজ করছে' : 'Working correctly',
+      detail: isBn
           ? 'নোটিফিকেশন ঠিকমতো কাজ করছে। সময়: ${_fmt(at, true)}'
           : 'Notifications are working. Time: ${_fmt(at, false)}',
       at: at,
@@ -361,12 +377,65 @@ class NotificationHelper {
     final upcoming = items.where((n) => n.at.isAfter(now)).toList()
       ..sort((a, b) => a.at.compareTo(b.at));
 
+    final capped = upcoming.take(_maxScheduled).toList();
+
+    // পূর্ণ-পর্দা অ্যালার্ট (native) — আগে এটা বসে, যাতে নিচের সাধারণ
+    // নোটিফিকেশনে প্লাগিনের নিজের full-screen intent বন্ধ রাখা যায়।
+    await _syncNativeAlerts(capped, isBn);
+
     int id = 1;
-    for (final n in upcoming.take(_maxScheduled)) {
+    for (final n in capped) {
       await _scheduleOne(id++, n, mode);
     }
 
     await prefs.setInt(_kLastScheduleMs, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  static String _kindOf(String channel) {
+    switch (channel) {
+      case _chWaqt:
+        return 'fard';
+      case _chNafl:
+        return 'nafl';
+      case _chForbidden:
+        return 'forbidden';
+      case _chRoza:
+        return 'roza';
+      default:
+        return 'general';
+    }
+  }
+
+  /// সময় হলে লক স্ক্রিনে পুরো পৃষ্ঠা / ফোন চালু থাকলে পপ-আপ কার্ড দেখানোর
+  /// জন্য অ্যালার্টের তালিকা native (Kotlin) অংশে পাঠায়।
+  static Future<void> _syncNativeAlerts(List<_Notif> list, bool isBn) async {
+    if (!NotificationPrefs.wakeScreen) {
+      await AlertBridge.cancel();
+      _nativeAlerts = false;
+      return;
+    }
+    final alerts = <Map<String, dynamic>>[];
+    int i = 1;
+    for (final n in list) {
+      if (!n.wake) continue;
+      final detail = n.detail ?? n.body;
+      alerts.add({
+        'id': i++,
+        'at': n.at.millisecondsSinceEpoch,
+        'heading': n.heading ?? n.title,
+        'message': n.heading != null ? '${n.title}\n$detail' : detail,
+        'kind': _kindOf(n.channel),
+      });
+    }
+    final count = await AlertBridge.schedule(
+      alerts,
+      ok: isBn ? 'ঠিক আছে' : 'OK',
+      hint: isBn ? 'বন্ধ করতে উপরের দিকে টানুন' : 'Swipe up to dismiss',
+    );
+    _nativeAlerts = count != null;
+    if (count == null) {
+      lastError ??= 'native alert unavailable';
+    }
   }
 
   static List<_Notif> _buildAll(
@@ -410,10 +479,14 @@ class NotificationHelper {
             pt.maghrib.add(Duration(milliseconds: (nightMs * 2 / 3).round()));
         out.add(_Notif(
           channel: _chNafl,
+          heading: isBn ? 'তাহাজ্জুদ' : 'Tahajjud',
           title: isBn
               ? 'তাহাজ্জুদ : ওয়াক্ত শুরু @ ${_fmt(tahajjudStart, true)}'
               : 'Tahajjud : time starts @ ${_fmt(tahajjudStart, false)}',
           body: isBn
+              ? 'ওয়াক্ত শেষ: ${_fmt(nextFajr, true)}'
+              : 'Ends: ${_fmt(nextFajr, false)}',
+          detail: isBn
               ? 'এখন তাহাজ্জুদের সময় — অযু করে তাহাজ্জুদের সালাত আদায় করে নিন। রাসূলুল্লাহ ﷺ দুই রাকাত দুই রাকাত করে আদায় করতেন — কখনো ৪, কখনো ৮, কখনো ১২ রাকাত। এটাই দোয়া কবুলের সর্বোত্তম সময়।\nওয়াক্ত শেষ: ${_fmt(nextFajr, true)}'
               : 'Tahajjud time has started — make wudu and pray. The Prophet ﷺ prayed in sets of 2 rakats — sometimes 4, 8 or 12. This is the best time for dua to be accepted.\nEnds: ${_fmt(nextFajr, false)}',
           at: tahajjudStart,
@@ -430,6 +503,7 @@ class NotificationHelper {
             channel: _chRoza,
             title: text[0],
             body: text[1],
+            detail: text[2],
             at: pt.maghrib.add(const Duration(minutes: 30)),
           ));
         }
@@ -444,6 +518,7 @@ class NotificationHelper {
           final name = _waqtName(key, isBn, isFriday);
           out.add(_Notif(
             channel: _chWaqt,
+            heading: name,
             title: isBn
                 ? '$name এর ওয়াক্ত শুরু হয়েছে'
                 : '$name time has started',
@@ -475,10 +550,14 @@ class NotificationHelper {
             String reasonEn) {
           out.add(_Notif(
             channel: _chForbidden,
+            heading: isBn ? 'নিষিদ্ধ সময়' : 'Forbidden time',
             title: isBn
                 ? 'সালাতের নিষিদ্ধ সময় : শুরু @ ${_fmt(start, true)}'
                 : 'Forbidden prayer time : starts @ ${_fmt(start, false)}',
             body: isBn
+                ? 'এ সময়ে সালাত আদায় করা নিষিদ্ধ'
+                : 'Praying is forbidden now',
+            detail: isBn
                 ? '$reasonBn এ সময়ে সালাত আদায় করা নিষিদ্ধ।\nশেষ হবে: ${_fmt(end, true)}'
                 : '$reasonEn Praying is forbidden at this time.\nEnds: ${_fmt(end, false)}',
             at: start,
@@ -502,10 +581,14 @@ class NotificationHelper {
         // ইশরাক
         out.add(_Notif(
           channel: _chNafl,
+          heading: isBn ? 'ইশরাক' : 'Ishraq',
           title: isBn
               ? 'ইশরাক : ওয়াক্ত শুরু @ ${_fmt(ishraqStart, true)}'
               : 'Ishraq : time starts @ ${_fmt(ishraqStart, false)}',
           body: isBn
+              ? 'ওয়াক্ত শেষ: ${_fmt(ishraqEnd, true)}'
+              : 'Ends: ${_fmt(ishraqEnd, false)}',
+          detail: isBn
               ? '$prep\nফজরের পর জিকিরে বসে থেকে সূর্যোদয়ের পর ২ রাকাত পড়লে পূর্ণ হজ্জ ও উমরার সওয়াব (তিরমিযী)।\nওয়াক্ত শেষ: ${_fmt(ishraqEnd, true)}'
               : '$prep\nSitting in dhikr after Fajr, then praying 2 rakats after sunrise earns the reward of a complete Hajj and Umrah (Tirmidhi).\nEnds: ${_fmt(ishraqEnd, false)}',
           at: ishraqStart,
@@ -514,10 +597,14 @@ class NotificationHelper {
         // দুহা / চাশত
         out.add(_Notif(
           channel: _chNafl,
+          heading: isBn ? 'দুহা/চাশত' : 'Duha/Chasht',
           title: isBn
               ? 'দুহা/চাশত : ওয়াক্ত শুরু @ ${_fmt(duhaStart, true)}'
               : 'Duha/Chasht : time starts @ ${_fmt(duhaStart, false)}',
           body: isBn
+              ? 'ওয়াক্ত শেষ: ${_fmt(zawalStart, true)}'
+              : 'Ends: ${_fmt(zawalStart, false)}',
+          detail: isBn
               ? '$prep\n২ থেকে ৮ রাকাত দুহা/চাশতের নামাজ।\nওয়াক্ত শেষ: ${_fmt(zawalStart, true)}'
               : '$prep\nPray 2 to 8 rakats of Duha/Chasht.\nEnds: ${_fmt(zawalStart, false)}',
           at: duhaStart,
@@ -527,10 +614,14 @@ class NotificationHelper {
         final awwabinAt = pt.maghrib.add(const Duration(minutes: 15));
         out.add(_Notif(
           channel: _chNafl,
+          heading: isBn ? 'আওওয়াবিন' : 'Awwabin',
           title: isBn
               ? 'আওওয়াবিন : ওয়াক্ত শুরু @ ${_fmt(awwabinAt, true)}'
               : 'Awwabin : time starts @ ${_fmt(awwabinAt, false)}',
           body: isBn
+              ? 'ওয়াক্ত শেষ: ${_fmt(pt.isha, true)}'
+              : 'Ends: ${_fmt(pt.isha, false)}',
+          detail: isBn
               ? 'মাগরিবের সুন্নতের পর ৬ থেকে ২০ রাকাত আওওয়াবিন পড়ুন।\nওয়াক্ত শেষ: ${_fmt(pt.isha, true)}'
               : 'After the Maghrib sunnah, pray 6 to 20 rakats of Awwabin.\nEnds: ${_fmt(pt.isha, false)}',
           at: awwabinAt,
@@ -543,6 +634,9 @@ class NotificationHelper {
             channel: _chNafl,
             title: isBn ? 'জুমআর প্রস্তুতি' : "Jumu'ah preparation",
             body: isBn
+                ? 'গোসল, সূরা কাহফ, আগেভাগে মসজিদে'
+                : 'Ghusl, Al-Kahf, go early',
+            detail: isBn
                 ? 'আজ জুমআর দিন। গোসল করুন, পরিষ্কার পোশাক পরুন, সূরা কাহফ পড়ুন, দরূদ বেশি পড়ুন এবং আগেভাগে মসজিদে যান।'
                 : "It's Friday. Take a bath, wear clean clothes, read Surah Al-Kahf, send abundant salawat and go to the mosque early.",
             at: jumuahPrep,
@@ -559,6 +653,9 @@ class NotificationHelper {
               ? 'সেহরির সময় শেষ হতে ৩০ মিনিট বাকি'
               : '30 minutes left for Sehri',
           body: isBn
+              ? 'শেষ সময়: ${_fmt(pt.fajr, true)}'
+              : 'Ends at ${_fmt(pt.fajr, false)}',
+          detail: isBn
               ? 'সেহরির শেষ সময়: ${_fmt(pt.fajr, true)}। তাড়াতাড়ি সেহরি করুন।'
               : 'Sehri ends at ${_fmt(pt.fajr, false)}. Please hurry.',
           at: pt.fajr.subtract(const Duration(minutes: 30)),
@@ -566,7 +663,8 @@ class NotificationHelper {
         out.add(_Notif(
           channel: _chRoza,
           title: isBn ? 'সেহরির সময় শেষ' : 'Sehri time has ended',
-          body: isBn
+          body: isBn ? 'রোজার নিয়ত করে নিন' : 'Make your intention',
+          detail: isBn
               ? 'এখন রোজার নিয়ত করে নিন। ফজরের ওয়াক্ত শুরু হয়েছে।'
               : 'Make your intention for the fast. Fajr time has started.',
           at: pt.fajr,
@@ -574,7 +672,8 @@ class NotificationHelper {
         out.add(_Notif(
           channel: _chRoza,
           title: isBn ? 'ইফতারের সময়' : 'Iftar time',
-          body: isBn
+          body: isBn ? 'ইফতার করুন' : 'Break your fast',
+          detail: isBn
               ? 'মাগরিবের ওয়াক্ত হয়েছে। ইফতার করুন।'
               : 'It is now Maghrib time. Please break your fast.',
           at: pt.maghrib,
@@ -587,7 +686,8 @@ class NotificationHelper {
     out.add(_Notif(
       channel: _chGeneral,
       title: isBn ? 'নোটিফিকেশন চালু রাখুন' : 'Keep notifications running',
-      body: isBn
+      body: isBn ? 'অ্যাপটি একবার খুলুন' : 'Open the app once',
+      detail: isBn
           ? 'নামাজের সময়ের নোটিফিকেশন নিয়মিত পেতে অ্যাপটি একবার খুলুন।'
           : 'Open the app once to keep receiving prayer time notifications.',
       at: DateTime(end.year, end.month, end.day, 12),
@@ -621,7 +721,7 @@ class NotificationHelper {
     return null;
   }
 
-  /// [title, body]
+  /// [title, ছোট body, পূর্ণ detail]
   static List<String> _rozaText(
       _RozaPick p, DateTime fastDate, bool isBn, AppLanguage lang) {
     final wd = lang.dayName(fastDate.weekday);
@@ -638,6 +738,7 @@ class NotificationHelper {
         final i = (p.n - 1).clamp(0, 2).toInt();
         return [
           isBn ? 'আইয়ামে বীজের রোজা' : 'Ayyam al-Bid fast',
+          isBn ? 'আগামীকাল ${bnOrd[i]} রোজা' : 'Tomorrow: ${enOrd[i]} fast',
           isBn
               ? 'নবীজি ﷺ-এর সুন্নাহ পালনে আগামীকাল আইয়ামে বীজের ${bnOrd[i]} রোজা রাখতে ভুলবেন না যেন! (প্রতি চান্দ্র মাসের ১৩, ১৪ ও ১৫ তারিখ)$monThuLine'
               : "To follow the Sunnah of the Prophet ﷺ, don't forget the ${enOrd[i]} fast of Ayyam al-Bid tomorrow (13th, 14th & 15th of each lunar month).$monThuLine",
@@ -646,6 +747,7 @@ class NotificationHelper {
       case 'thursday':
         return [
           isBn ? 'আগামীকাল নফল রোজা' : 'Voluntary fast tomorrow',
+          isBn ? 'আগামীকাল $wd' : 'Tomorrow is $wd',
           isBn
               ? 'আগামীকাল $wd, নফল রোজার দিন। প্রতি সপ্তাহের সোমবার ও বৃহস্পতিবার রোজা রাখা মুস্তাহাব।'
               : 'Tomorrow is $wd, a day of voluntary fasting. Fasting on Mondays and Thursdays is recommended.',
@@ -653,6 +755,7 @@ class NotificationHelper {
       case 'arafah':
         return [
           isBn ? 'আরাফার দিনের রোজা' : "Day of 'Arafah fast",
+          isBn ? 'আগামীকাল ৯ জুলহিজ্জাহ' : 'Tomorrow: 9 Dhul Hijjah',
           isBn
               ? 'আগামীকাল ৯ জুলহিজ্জাহ — আরাফার রোজা। আল্লাহর কাছে আশা করা যায়, এটি আগের ও পরের এক বছরের গুনাহের কাফফারা হবে (সহীহ মুসলিম)।$monThuLine'
               : "Tomorrow is the 9th of Dhul Hijjah — the fast of 'Arafah. It is hoped to expiate the sins of the previous and coming year (Sahih Muslim).$monThuLine",
@@ -660,6 +763,7 @@ class NotificationHelper {
       case 'ashura':
         return [
           isBn ? 'আশুরার রোজা' : "Ashura' fast",
+          isBn ? 'আগামীকাল ${_bn('${p.n}')} মুহাররম' : 'Tomorrow: ${p.n} Muharram',
           isBn
               ? 'আগামীকাল ${_bn('${p.n}')} মুহাররম। আশুরার রোজা আগের এক বছরের গুনাহের কাফফারা (সহীহ মুসলিম)। ৯ ও ১০ (অথবা ১০ ও ১১) তারিখে রাখা উত্তম।$monThuLine'
               : "Tomorrow is the ${p.n}th of Muharram. The fast of Ashura' expiates the sins of the previous year (Sahih Muslim). It is best to fast the 9th & 10th (or 10th & 11th).$monThuLine",
@@ -667,6 +771,7 @@ class NotificationHelper {
       default: // ramadan
         return [
           isBn ? 'আগামীকাল রমজানের রোজা' : 'Ramadan fast tomorrow',
+          isBn ? 'আগামীকাল ${_bn('${p.n}')} রমজান' : 'Tomorrow: ${p.n} Ramadan',
           isBn
               ? 'আগামীকাল ${_bn('${p.n}')} রমজান (চাঁদ দেখা সাপেক্ষে)। নিয়ত করে সেহরি খেয়ে নিন।'
               : 'Tomorrow is ${p.n} Ramadan (subject to moon sighting). Make your intention and have Sehri.',
@@ -700,9 +805,9 @@ class NotificationHelper {
       // lock screen-এ পুরো লেখা দেখানোর জন্য
       visibility: NotificationVisibility.public,
       // স্ক্রিন বন্ধ/লক থাকলে স্ক্রিন জ্বালিয়ে lock screen-এ দেখানোর জন্য
-      fullScreenIntent: n.wake && NotificationPrefs.wakeScreen,
+      fullScreenIntent: n.wake && NotificationPrefs.wakeScreen && !_nativeAlerts,
       // লম্বা লেখা ভাঁজ খুলে পুরোটা দেখা যায়
-      styleInformation: BigTextStyleInformation(n.body, contentTitle: n.title),
+      styleInformation: BigTextStyleInformation(n.detail ?? n.body, contentTitle: n.title),
     );
   }
 

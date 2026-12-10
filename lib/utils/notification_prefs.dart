@@ -25,8 +25,8 @@ class NotificationPrefs {
   /// রোজার দিনে সেহরি শেষ হওয়ার সতর্কতা + ইফতার
   static bool sehriIftar = true;
 
-  /// স্ক্রিন বন্ধ/লক থাকলে notification আসামাত্র স্ক্রিন জ্বলে উঠবে
-  /// (full-screen intent)।
+  /// পূর্ণ-পর্দা অ্যালার্ট: স্ক্রিন বন্ধ/লক থাকলে স্ক্রিন জ্বলে উঠে পুরো পৃষ্ঠা জুড়ে
+  /// দেখাবে; ফোন চালু থাকলে (অনুমতি থাকলে) অন্য অ্যাপের উপর পপ-আপ কার্ড।
   static bool wakeScreen = true;
 
   static Future<void> load() async {

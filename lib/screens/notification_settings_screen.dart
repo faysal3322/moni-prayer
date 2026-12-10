@@ -119,10 +119,13 @@ class _NotificationSettingsScreenState
                       ? 'টেস্ট নোটিফিকেশন (১৫ সেকেন্ড পরে)'
                       : 'Test notification (in 15 seconds)',
                   () async {
+                    final err = await NotificationHelper.showNow();
                     await NotificationHelper.scheduleTest(seconds: 15);
-                    _snack(isBn
-                        ? 'এখন ফোন লক করে স্ক্রিন বন্ধ করুন — ১৫ সেকেন্ডে নোটিফিকেশন আসবে'
-                        : 'Now lock the phone — the notification arrives in 15 seconds');
+                    _snack(err == null
+                        ? (isBn
+                            ? 'একটা নোটিফিকেশন এখনই দেখানো হয়েছে। আরেকটা ১৫ সেকেন্ডে আসবে — ফোন লক করে অপেক্ষা করুন'
+                            : 'One shown now; another arrives in 15 seconds — lock the phone and wait')
+                        : (isBn ? 'ত্রুটি: $err' : 'Error: $err'));
                   },
                 ),
                 _button(
@@ -146,7 +149,11 @@ class _NotificationSettingsScreenState
                   isBn ? 'এখনই নোটিফিকেশন নতুন করে সাজান' : 'Re-schedule notifications now',
                   () async {
                     await NotificationHelper.schedulePrayerNotifications();
-                    _snack(isBn ? 'সম্পন্ন — আগামী ১৪ দিনের নোটিফিকেশন বসানো হয়েছে' : 'Done — next 14 days scheduled');
+                    final c = await NotificationHelper.pendingCount();
+                    final e = NotificationHelper.lastError;
+                    _snack(isBn
+                        ? 'বসানো হয়েছে: $c টি${e == null ? '' : '\nত্রুটি: $e'}'
+                        : 'Scheduled: $c${e == null ? '' : '\nError: $e'}');
                   },
                 ),
                 const SizedBox(height: 20),

@@ -136,6 +136,9 @@ class NotificationHelper {
   static const String _kLastScheduleMs = 'notif_last_schedule_ms';
   static const String _kFsiAsked = 'notif_fsi_asked';
 
+  /// শেষ schedule-এ প্রথম যে ত্রুটি হয়েছিল (Settings-এ দেখানোর জন্য)।
+  static String? lastError;
+
   static Future<void>? _initFuture;
   static bool _busy = false;
   static bool _rerun = false;
@@ -268,6 +271,40 @@ class NotificationHelper {
     await _scheduleOne(_testId, n, AndroidScheduleMode.exactAllowWhileIdle);
   }
 
+  /// এখন সিস্টেমে কয়টা notification schedule হয়ে আছে।
+  static Future<int> pendingCount() async {
+    try {
+      await init();
+      return (await _plugin.pendingNotificationRequests()).length;
+    } catch (e) {
+      lastError = e.toString();
+      return -1;
+    }
+  }
+
+  /// এখনই একটা notification দেখায় (schedule ছাড়া) — channel/আইকন/অনুমতি
+  /// ঠিক আছে কি না যাচাইয়ের জন্য। ত্রুটি হলে তার লেখা ফেরত দেয়, নইলে null।
+  static Future<String?> showNow() async {
+    try {
+      await init();
+      await NotificationPrefs.load();
+      final isBn = await _isBangla();
+      final n = _Notif(
+        channel: _chWaqt,
+        title: isBn ? 'এখনই টেস্ট' : 'Instant test',
+        body: isBn ? 'এই নোটিফিকেশন সরাসরি দেখানো হয়েছে।' : 'Shown directly.',
+        at: DateTime.now(),
+        alarmCategory: true,
+      );
+      await _plugin.show(
+          _testId + 1, n.title, n.body, NotificationDetails(android: _details(n)));
+      return null;
+    } catch (e) {
+      lastError = e.toString();
+      return e.toString();
+    }
+  }
+
   static Future<void> cancelAll() async {
     await _plugin.cancelAll();
   }
@@ -282,6 +319,7 @@ class NotificationHelper {
   }
 
   static Future<void> _scheduleAll() async {
+    lastError = null;
     await init();
     await NotificationPrefs.load();
     await TimeFormatPrefs.load();
@@ -300,7 +338,8 @@ class NotificationHelper {
       // এর জন্য গতকালও লাগে; শেষে +১ দিন লাগে "পরের ফজর" এর জন্য)
       all = await PrayerTimeHelper.getPrayerTimesRange(
           days: _daysAhead + 2, startOffset: -1);
-    } catch (_) {
+    } catch (e) {
+      lastError = 'prayer times: $e';
       return; // সময়ই বের করা গেল না — আগের schedule যেমন আছে থাকুক
     }
 
@@ -682,9 +721,10 @@ class NotificationHelper {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );
-    } catch (_) {
+    } catch (e) {
       // exact alarm অনুমতি না থাকলে exact মোড exception ছোড়ে — তখন সাধারণ
       // (inexact) মোডে আবার চেষ্টা; তাতেও না হলে এটা বাদ দিয়ে বাকিগুলো চলুক।
+      lastError ??= e.toString();
       if (mode == AndroidScheduleMode.inexactAllowWhileIdle) return;
       try {
         await _plugin.zonedSchedule(
@@ -697,7 +737,9 @@ class NotificationHelper {
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
         );
-      } catch (_) {}
+      } catch (e2) {
+        lastError = e2.toString();
+      }
     }
   }
 

@@ -220,18 +220,22 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
     }
   }
 
-  // ৩টা কার্ড এক সারিতে সমান ভাগে — আইকন ছাড়া, ছোট আকারে
+  // তিনটা আলাদা রঙের কার্ড — আঙুল দিয়ে ডানে-বামে টেনে (swipe) দেখা যায়।
+  // আইকন নেই, কার্ড ছোট (প্রায় দেড়টা কার্ড একসাথে দেখা যায়)।
   Widget _buildFixedCards(bool isBn) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < kFixedZikrSections.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: _buildFixedCard(kFixedZikrSections[i], isBn)),
-          ],
-        ],
+    final cardWidth = (MediaQuery.of(context).size.width * 0.62).clamp(210.0, 270.0);
+    return SizedBox(
+      height: 142,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        itemCount: kFixedZikrSections.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, i) => SizedBox(
+          width: cardWidth,
+          child: _buildFixedCard(kFixedZikrSections[i], isBn),
+        ),
       ),
     );
   }
@@ -243,82 +247,82 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
     final progress = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
     final percent = (progress * 100).round();
 
-    // গ্র্যাডিয়েন্ট Container-এ আঁকা হচ্ছে (Ink নয়) — তাই সবসময় দেখা যায়;
-    // ট্যাপ ইফেক্ট ভেতরের Material+InkWell থেকে আসে।
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: section.gradient,
+    // প্রথমবার যে গঠনে রঙ ঠিকঠাক আসছিল সেটাই: Container + BoxDecoration(gradient)
+    return GestureDetector(
+      onTap: () => _openSection(section),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: section.gradient,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white24),
         ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _openSection(section),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: 36, // ২ লাইনের নামেও সব কার্ড সমান উচ্চতায় থাকে
-                child: Text(
-                  isBn ? section.titleBn : section.titleEn,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, height: 1.25),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isBn ? section.titleBn : section.titleEn,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              isBn ? '${widget.lang.toLocalNum(total)}টি জিকির' : '$total adhkar',
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const Spacer(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isBn ? '${widget.lang.toLocalNum(percent)}% সম্পন্ন' : '$percent% done',
+                        style: const TextStyle(color: Colors.white70, fontSize: 11),
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 5,
+                          backgroundColor: Colors.white24,
+                          valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                isBn
-                    ? '${widget.lang.toLocalNum(total)}টি জিকির'
-                    : '$total adhkar',
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                isBn ? '${widget.lang.toLocalNum(percent)}% সম্পন্ন' : '$percent% done',
-                style: const TextStyle(color: Colors.white70, fontSize: 10),
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor: Colors.white24,
-                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              const SizedBox(height: 10),
-              // প্লে/পজ — কার্ডের কালেকশন সরাসরি বাজায়
-              ValueListenableBuilder<QuickPlayState>(
-                valueListenable: CollectionQuickPlayer.state,
-                builder: (context, st, _) {
-                  final mine = info != null && st.collectionId == info.collectionId;
-                  final status = mine ? st.status : QuickPlayStatus.idle;
-                  final loading = status == QuickPlayStatus.loading;
-                  final playing = status == QuickPlayStatus.playing;
-                  return Material(
-                    color: Colors.white.withOpacity(0.22),
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: loading ? null : () => _playSection(section),
-                      child: SizedBox(
-                        height: 30,
-                        child: Center(
+                const SizedBox(width: 10),
+                // প্লে/পজ — কার্ডের কালেকশন সরাসরি বাজায়
+                ValueListenableBuilder<QuickPlayState>(
+                  valueListenable: CollectionQuickPlayer.state,
+                  builder: (context, st, _) {
+                    final mine = info != null && st.collectionId == info.collectionId;
+                    final status = mine ? st.status : QuickPlayStatus.idle;
+                    final loading = status == QuickPlayStatus.loading;
+                    final playing = status == QuickPlayStatus.playing;
+                    return Material(
+                      color: Colors.white.withOpacity(0.22),
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: loading ? null : () => _playSection(section),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                           child: loading
                               ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
+                                  width: 18,
+                                  height: 18,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : Row(
@@ -332,19 +336,18 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
                                           ? (isBn ? 'থামান' : 'Pause')
                                           : (isBn ? 'শুরু' : 'Start'),
                                       style: const TextStyle(
-                                          color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+                                          color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
                                     ),
                                   ],
                                 ),
                         ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-          ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

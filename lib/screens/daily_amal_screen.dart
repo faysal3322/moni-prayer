@@ -243,22 +243,25 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
     final progress = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
     final percent = (progress * 100).round();
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
+    // গ্র্যাডিয়েন্ট Container-এ আঁকা হচ্ছে (Ink নয়) — তাই সবসময় দেখা যায়;
+    // ট্যাপ ইফেক্ট ভেতরের Material+InkWell থেকে আসে।
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: section.gradient,
+        ),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _openSection(section),
-        child: Ink(
-          padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: section.gradient,
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white24),
-          ),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openSection(section),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -340,6 +343,7 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
                 },
               ),
             ],
+          ),
           ),
         ),
       ),

@@ -6,6 +6,7 @@ import '../utils/quran_database_helper.dart';
 import '../utils/quran_collections_helper.dart';
 import '../utils/quran_prefs.dart';
 import '../utils/quran_audio_helper.dart';
+import '../utils/daily_zikr_helper.dart';
 
 /// একটা সূরা তালিকা থেকে খুঁজে বেছে নেওয়ার জন্য reusable bottom sheet।
 /// ফিক্স: আগে সূরা নির্বাচনের জন্য একটা সাধারণ DropdownButtonFormField
@@ -144,11 +145,16 @@ class CollectionDetailScreen extends StatefulWidget {
   final AppLanguage lang;
   final int collectionId;
   final String collectionName;
+
+  /// true হলে (সকাল/সন্ধ্যা/ঘুমের জিকির) ১-২-৩… নম্বর ও ডট-লাইনসহ টাইমলাইন
+  /// ভিউ দেখায়, উপরে প্রগ্রেস কার্ড থাকে, আর সম্পন্ন আইটেম ভরাট দেখায়।
+  final bool timelineMode;
   const CollectionDetailScreen({
     super.key,
     required this.lang,
     required this.collectionId,
     required this.collectionName,
+    this.timelineMode = false,
   });
 
   @override
@@ -209,6 +215,20 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     super.initState();
     _title = widget.collectionName;
     _load();
+    if (widget.timelineMode) _loadDone();
+  }
+
+  // টাইমলাইন মোড: আজকের সম্পন্ন এন্ট্রি (প্রতিদিন নতুন করে শুরু)
+  Set<String> _doneKeys = {};
+
+  Future<void> _loadDone() async {
+    final d = await DailyZikrHelper.loadDone(widget.collectionId);
+    _safeSetState(() => _doneKeys = d);
+  }
+
+  Future<void> _setEntryDone(String key, bool done) async {
+    _safeSetState(() => done ? _doneKeys.add(key) : _doneKeys.remove(key));
+    await DailyZikrHelper.setDone(widget.collectionId, key, done);
   }
 
   @override
@@ -504,6 +524,9 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       if (itemId == null) {
         return isBn ? 'তালিকার শেষে' : 'At the end';
       }
+      if (itemId == QuranCollectionsHelper.insertAtStart) {
+        return isBn ? 'তালিকার শুরুতে' : 'At the beginning';
+      }
       final item = _items.firstWhere((it) => it['id'] == itemId, orElse: () => {});
       if ((item['item_type'] as String? ?? 'aya') == 'custom') {
         final title = item['custom_title'] as String? ?? (isBn ? 'কাস্টম অডিও' : 'Custom audio');
@@ -715,6 +738,17 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                                 shrinkWrap: true,
                                 padding: const EdgeInsets.symmetric(vertical: 8),
                                 children: [
+                                  ListTile(
+                                    title: Text(
+                                      isBn ? 'তালিকার শুরুতে' : 'At the beginning',
+                                      style: TextStyle(color: AppTheme.textPrimary),
+                                    ),
+                                    trailing: insertAfterId == QuranCollectionsHelper.insertAtStart
+                                        ? Icon(Icons.check, color: AppTheme.gold)
+                                        : null,
+                                    onTap: () => Navigator.pop(posContext, QuranCollectionsHelper.insertAtStart),
+                                  ),
+                                  Divider(color: AppTheme.divider, height: 1),
                                   ListTile(
                                     title: Text(
                                       isBn ? 'তালিকার শেষে' : 'At the end',
@@ -1754,6 +1788,9 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     }
 
     // এই আইটেম/গ্রুপের সব রিপিট শেষ — কালেকশনের সরাসরি পরের আইটেমে যাওয়া।
+    if (widget.timelineMode) {
+      _setEntryDone(DailyZikrHelper.entryKey(justFinishedItem), true);
+    }
     _currentRepeatIndex = 0;
     _safeSetState(() {});
     final currentIndex = _items.indexWhere((it) => it['id'] == justFinishedItemId);
@@ -1885,11 +1922,12 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                   : (_sequencePaused ? (isBn ? 'আবার চালু করুন' : 'Resume') : (isBn ? 'পজ করুন' : 'Pause')),
               onPressed: _playAll,
             ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: isBn ? 'নাম পরিবর্তন' : 'Rename',
-            onPressed: _renameCollection,
-          ),
+          if (!widget.timelineMode)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: isBn ? 'নাম পরিবর্তন' : 'Rename',
+              onPressed: _renameCollection,
+            ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -1914,26 +1952,130 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                 )
               : Builder(builder: (context) {
                   final groups = _buildDisplayGroups();
+                  final timeline = widget.timelineMode;
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 80),
-                    // +১ — সবার উপরে সূচিপত্র (TOC) কার্ডের জন্য একটা অতিরিক্ত স্লট।
+                    // +১ — সবার উপরে সূচিপত্র (TOC) / টাইমলাইনের প্রগ্রেস কার্ডের জন্য একটা স্লট।
                     itemCount: groups.length + 1,
                     itemBuilder: (context, listIndex) {
                       if (listIndex == 0) {
-                        return _buildTocCard(isBn);
+                        return timeline ? _buildTimelineHeader(groups, isBn) : _buildTocCard(isBn);
                       }
                       final entry = groups[listIndex - 1];
                       final entryItems = entry['items'] as List<Map<String, dynamic>>;
+                      Widget card;
                       if (entry['type'] == 'group') {
                         final groupKey = entry['groupKey'] as String;
-                        return KeyedSubtree(key: _groupKeyFor(groupKey), child: _buildGroupCard(entry, isBn));
+                        card = KeyedSubtree(key: _groupKeyFor(groupKey), child: _buildGroupCard(entry, isBn));
+                      } else {
+                        final item = entryItems.first;
+                        final index = _items.indexWhere((it) => it['id'] == item['id']);
+                        card = KeyedSubtree(key: _keyFor(item['id'] as int), child: _buildSingleItemCard(item, index, isBn));
                       }
-                      final item = entryItems.first;
-                      final index = _items.indexWhere((it) => it['id'] == item['id']);
-                      return KeyedSubtree(key: _keyFor(item['id'] as int), child: _buildSingleItemCard(item, index, isBn));
+                      if (!timeline) return card;
+                      return _buildTimelineRow(
+                        number: listIndex,
+                        isLast: listIndex == groups.length,
+                        entryKey: DailyZikrHelper.entryKey(entryItems.first),
+                        card: card,
+                      );
                     },
                   );
                 }),
+    );
+  }
+
+  /// টাইমলাইনের উপরের কার্ড: "সকালের জিকির · ০/১৫ সম্পন্ন" + গোল প্রগ্রেস রিং।
+  Widget _buildTimelineHeader(List<Map<String, dynamic>> groups, bool isBn) {
+    final keys = groups
+        .map((g) => DailyZikrHelper.entryKey((g['items'] as List<Map<String, dynamic>>).first))
+        .toSet();
+    final total = keys.length;
+    final done = _doneKeys.where(keys.contains).length;
+    final fraction = total == 0 ? 0.0 : done / total;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppTheme.gold.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.gold.withOpacity(0.5)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              isBn
+                  ? '$_title · ${widget.lang.toLocalNum(done)}/${widget.lang.toLocalNum(total)} সম্পন্ন'
+                  : '$_title · $done/$total done',
+              style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          SizedBox(
+            width: 38,
+            height: 38,
+            child: CircularProgressIndicator(
+              value: fraction,
+              strokeWidth: 4,
+              backgroundColor: AppTheme.gold.withOpacity(0.2),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.gold),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// বাঁ পাশে নম্বরের গোল (সম্পন্ন = ভরাট ✓, বাকি = খালি) আর নিচের গোলের
+  /// সাথে ডট-ডট লাইনে সংযোগ; ডানে আসল কার্ড। গোলে চাপলে হাতে সম্পন্ন/বাতিল করা যায়।
+  Widget _buildTimelineRow({
+    required int number,
+    required bool isLast,
+    required String entryKey,
+    required Widget card,
+  }) {
+    final done = _doneKeys.contains(entryKey);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 40,
+            child: Column(
+              children: [
+                GestureDetector(
+                  onTap: () => _setEntryDone(entryKey, !done),
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: done ? AppTheme.gold : Colors.transparent,
+                      border: Border.all(color: AppTheme.gold, width: 2),
+                    ),
+                    child: done
+                        ? const Icon(Icons.check, size: 18, color: Colors.black)
+                        : Text(
+                            widget.lang.toLocalNum(number),
+                            style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.bold, fontSize: 13),
+                          ),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: CustomPaint(
+                      size: const Size(2, double.infinity),
+                      painter: _DottedLinePainter(color: AppTheme.gold.withOpacity(0.6)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: card),
+        ],
+      ),
     );
   }
 
@@ -2548,4 +2690,27 @@ class _RepeatStepperButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// টাইমলাইনের ডট-ডট উল্লম্ব সংযোগ-রেখা।
+class _DottedLinePainter extends CustomPainter {
+  final Color color;
+  const _DottedLinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final x = size.width / 2;
+    double y = 4;
+    while (y < size.height - 2) {
+      canvas.drawCircle(Offset(x, y), 1.2, paint);
+      y += 7;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DottedLinePainter old) => old.color != color;
 }

@@ -13,6 +13,9 @@ class QuranCollectionsHelper {
   /// ব্যাকআপ রিস্টোর হলে মান বাড়ে — "দৈনিক আমল" পেজ এটা শুনে তালিকা রিফ্রেশ করে।
   static final ValueNotifier<int> changes = ValueNotifier<int>(0);
 
+  /// afterItemId-এর বিশেষ মান: "তালিকার শুরুতে" যোগ করতে।
+  static const int insertAtStart = -1;
+
   static Future<Database> get database async {
     _db ??= await _initDatabase();
     return _db!;
@@ -177,6 +180,8 @@ class QuranCollectionsHelper {
     int insertPosition;
     if (items.isEmpty) {
       insertPosition = 0;
+    } else if (afterItemId == insertAtStart) {
+      insertPosition = 0;
     } else if (afterItemId == null) {
       insertPosition = items.length;
     } else {
@@ -325,6 +330,8 @@ class QuranCollectionsHelper {
 
     int insertPosition;
     if (items.isEmpty) {
+      insertPosition = 0;
+    } else if (afterItemId == insertAtStart) {
       insertPosition = 0;
     } else if (afterItemId == null) {
       insertPosition = items.length;

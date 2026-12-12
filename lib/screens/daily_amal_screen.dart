@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/app_theme.dart';
 import '../utils/app_language.dart';
 import '../utils/quran_collections_helper.dart';
 import '../utils/collection_quick_player.dart';
+import '../data/daily_zikr_data.dart';
 import 'collection_detail_screen.dart';
 
 // ═══════════════════════════════════════════
@@ -35,16 +37,68 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
   @override
   void dispose() {
     QuranCollectionsHelper.changes.removeListener(_load);
+    _playingSectionId.dispose();
     super.dispose();
   }
 
+  static const String _orderPrefKey = 'daily_amal_collection_order';
+
+  // ফিক্সড কার্ডের প্লে/পজ অবস্থা — একবারে একটাই চলবে (null = কোনোটাই না)
+  final ValueNotifier<String?> _playingSectionId = ValueNotifier<String?>(null);
+
+  // TODO: ডাটা এলে প্রতিটা সেকশনের আসল প্রগ্রেস (০.০ – ১.০) এখানে বসাবেন।
+  final Map<String, double> _sectionProgress = {};
+
   Future<void> _load() async {
     final collections = await QuranCollectionsHelper.getCollections();
+    final ordered = await _applySavedOrder(collections);
     if (!mounted) return;
     setState(() {
-      _collections = collections;
+      _collections = ordered;
       _loading = false;
     });
+  }
+
+  /// ব্যবহারকারীর সাজানো ক্রম (SharedPreferences) প্রয়োগ করে।
+  /// ডাটাবেসে কোনো পরিবর্তন লাগে না, তাই ব্যাকআপ/রিস্টোর আগের মতোই থাকে।
+  /// নতুন তৈরি কালেকশন (ক্রমে নেই) একদম উপরে আসে।
+  Future<List<Map<String, dynamic>>> _applySavedOrder(
+      List<Map<String, dynamic>> collections) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_orderPrefKey) ?? const <String>[];
+    if (saved.isEmpty) return collections;
+    final rank = <int, int>{};
+    for (var i = 0; i < saved.length; i++) {
+      final id = int.tryParse(saved[i]);
+      if (id != null) rank[id] = i;
+    }
+    final fresh = collections.where((c) => !rank.containsKey(c['id'] as int)).toList();
+    final known = collections.where((c) => rank.containsKey(c['id'] as int)).toList()
+      ..sort((a, b) => rank[a['id'] as int]!.compareTo(rank[b['id'] as int]!));
+    return [...fresh, ...known];
+  }
+
+  Future<void> _saveOrder() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _orderPrefKey,
+      _collections.map((c) => (c['id'] as int).toString()).toList(),
+    );
+  }
+
+  void _onReorder(int oldIndex, int newIndex) {
+    if (newIndex > oldIndex) newIndex -= 1;
+    setState(() {
+      final item = _collections.removeAt(oldIndex);
+      _collections.insert(newIndex, item);
+    });
+    _saveOrder();
+  }
+
+  void _toggleSection(FixedZikrSection section) {
+    // TODO: জিকিরের ডাটা/অডিও এলে এখানে আসল প্লে/পজ লজিক বসবে।
+    _playingSectionId.value =
+        _playingSectionId.value == section.id ? null : section.id;
   }
 
   Future<void> _createCollection() async {
@@ -135,6 +189,222 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
     }
   }
 
+  Widget _buildFixedCards(bool isBn) {
+    return SizedBox(
+      height: 150,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        itemCount: kFixedZikrSections.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, i) {
+          final section = kFixedZikrSections[i];
+          final width = MediaQuery.of(context).size.width * 0.78;
+          return SizedBox(width: width.clamp(240.0, 340.0), child: _buildFixedCard(section, isBn));
+        },
+      ),
+    );
+  }
+
+  Widget _buildFixedCard(FixedZikrSection section, bool isBn) {
+    final progress = (_sectionProgress[section.id] ?? 0.0).clamp(0.0, 1.0);
+    final percent = (progress * 100).round();
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: section.gradient,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(section.icon, color: Colors.white, size: 28),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isBn ? section.titleBn : section.titleEn,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isBn ? '${section.zikrCount}টি জিকির' : '${section.zikrCount} adhkar',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isBn ? '$percent% সম্পন্ন' : '$percent% done',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 5,
+                        backgroundColor: Colors.white24,
+                        valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ValueListenableBuilder<String?>(
+                valueListenable: _playingSectionId,
+                builder: (context, playingId, _) {
+                  final playing = playingId == section.id;
+                  return Material(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _toggleSection(section),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                color: Colors.white, size: 20),
+                            const SizedBox(width: 4),
+                            Text(
+                              playing
+                                  ? (isBn ? 'থামান' : 'Pause')
+                                  : (isBn ? 'শুরু করুন' : 'Start'),
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCollectionTile(int index, bool isBn) {
+    final col = _collections[index];
+    final id = col['id'] as int;
+    final name = col['name'] as String;
+
+    return Container(
+      key: ValueKey('collection_$id'),
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.only(left: 14, right: 4, top: 4, bottom: 4),
+        leading: Icon(Icons.bookmark_border, color: AppTheme.gold),
+        title: Text(
+          name,
+          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600, fontSize: 15),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // প্লে/পজ বাটন — কালেকশনে না ঢুকেই সরাসরি শোনার জন্য
+            ValueListenableBuilder<QuickPlayState>(
+              valueListenable: CollectionQuickPlayer.state,
+              builder: (context, st, _) {
+                final mine = st.collectionId == id;
+                final status = mine ? st.status : QuickPlayStatus.idle;
+                if (status == QuickPlayStatus.loading) {
+                  return SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.gold),
+                      ),
+                    ),
+                  );
+                }
+                final playing = status == QuickPlayStatus.playing;
+                return IconButton(
+                  tooltip: playing
+                      ? (isBn ? 'থামান' : 'Pause')
+                      : (isBn ? 'শুনুন' : 'Play'),
+                  icon: Icon(
+                    playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
+                    color: AppTheme.gold,
+                    size: 34,
+                  ),
+                  onPressed: () => CollectionQuickPlayer.toggle(id),
+                );
+              },
+            ),
+            IconButton(
+              icon: Icon(Icons.delete_outline, color: AppTheme.textSecondary, size: 20),
+              onPressed: () => _deleteCollection(id, name),
+            ),
+            // চেপে ধরে উপরে-নিচে সরানোর হ্যান্ডেল
+            ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                child: Icon(Icons.drag_indicator, color: AppTheme.textSecondary, size: 24),
+              ),
+            ),
+          ],
+        ),
+        onTap: () async {
+          await Navigator.push(context, MaterialPageRoute(
+            builder: (_) => CollectionDetailScreen(
+              lang: widget.lang,
+              collectionId: id,
+              collectionName: name,
+            ),
+          ));
+          _load(); // নাম পরিবর্তিত হয়ে থাকতে পারে
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isBn = widget.lang.isBn;
@@ -154,97 +424,33 @@ class _DailyAmalScreenState extends State<DailyAmalScreen> {
       ),
       body: _loading
           ? Center(child: CircularProgressIndicator(color: AppTheme.gold))
-          : _collections.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      isBn
-                          ? 'এখনো কোনো আমল নেই।\nনিচের বাটনে চেপে একটি কালেকশন তৈরি করুন — যেমন "সকাল-সন্ধ্যার আমল" বা "৩৩ আয়াত"।'
-                          : 'No collections yet.\nTap below to create one — e.g. "33 Verses".',
-                      style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
-                  itemCount: _collections.length,
-                  itemBuilder: (context, index) {
-                    final col = _collections[index];
-                    final id = col['id'] as int;
-                    final name = col['name'] as String;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        color: AppTheme.cardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+          : ReorderableListView.builder(
+              // উপরের ৩টি ফিক্সড কার্ড header-এ — এগুলো সরানো যায় না
+              header: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildFixedCards(isBn),
+                  const SizedBox(height: 12),
+                ],
+              ),
+              footer: _collections.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        isBn
+                            ? 'এখনো কোনো কালেকশন নেই।\nনিচের বাটনে চেপে একটি কালেকশন তৈরি করুন — যেমন "৩৩ আয়াত"।'
+                            : 'No collections yet.\nTap below to create one — e.g. "33 Verses".',
+                        style: TextStyle(color: AppTheme.textSecondary, fontSize: 13),
+                        textAlign: TextAlign.center,
                       ),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        leading: Icon(Icons.bookmark_border, color: AppTheme.gold),
-                        title: Text(
-                          name,
-                          style: TextStyle(color: AppTheme.textPrimary, fontWeight: FontWeight.w600, fontSize: 15),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // প্লে/পজ বাটন — কালেকশনে না ঢুকেই সরাসরি শোনার জন্য
-                            ValueListenableBuilder<QuickPlayState>(
-                              valueListenable: CollectionQuickPlayer.state,
-                              builder: (context, st, _) {
-                                final mine = st.collectionId == id;
-                                final status = mine ? st.status : QuickPlayStatus.idle;
-                                if (status == QuickPlayStatus.loading) {
-                                  return SizedBox(
-                                    width: 48,
-                                    height: 48,
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.gold),
-                                      ),
-                                    ),
-                                  );
-                                }
-                                final playing = status == QuickPlayStatus.playing;
-                                return IconButton(
-                                  tooltip: playing
-                                      ? (isBn ? 'থামান' : 'Pause')
-                                      : (isBn ? 'শুনুন' : 'Play'),
-                                  icon: Icon(
-                                    playing ? Icons.pause_circle_filled : Icons.play_circle_fill,
-                                    color: AppTheme.gold,
-                                    size: 34,
-                                  ),
-                                  onPressed: () => CollectionQuickPlayer.toggle(id),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.delete_outline, color: AppTheme.textSecondary, size: 20),
-                              onPressed: () => _deleteCollection(id, name),
-                            ),
-                          ],
-                        ),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(
-                            builder: (_) => CollectionDetailScreen(
-                              lang: widget.lang,
-                              collectionId: id,
-                              collectionName: name,
-                            ),
-                          ));
-                          _load(); // নাম পরিবর্তিত হয়ে থাকতে পারে
-                        },
-                      ),
-                    );
-                  },
-                ),
+                    )
+                  : null,
+              buildDefaultDragHandles: false,
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 80),
+              itemCount: _collections.length,
+              onReorder: _onReorder,
+              itemBuilder: (context, index) => _buildCollectionTile(index, isBn),
+            ),
     );
   }
 }

@@ -299,71 +299,58 @@ class DateHelper {
     );
   }
 
-  static String toBangla(DateTime date) {
-    final bMonths = [
-      'বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ',
-      'ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ',
-      'পৌষ','মাঘ','ফাল্গুন','চৈত্র'
-    ];
+  static const List<String> _banglaMonthNames = [
+    'বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ',
+    'ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ',
+    'পৌষ','মাঘ','ফাল্গুন','চৈত্র'
+  ];
 
-    final year = date.year;
-    int bYear;
-    int bMonth;
-    int bDay;
-
-    final monthStarts = [
-      DateTime(year, 4, 14),
-      DateTime(year, 5, 15),
-      DateTime(year, 6, 15),
-      DateTime(year, 7, 16),
-      DateTime(year, 8, 16),
-      DateTime(year, 9, 16),
-      DateTime(year, 10, 16),
-      DateTime(year, 11, 15),
-      DateTime(year, 12, 15),
-      DateTime(year + 1, 1, 14),
-      DateTime(year + 1, 2, 13),
-      DateTime(year + 1, 3, 14),
-    ];
-
-    bYear = year - 593;
-    bMonth = 0;
-    bDay = 1;
-
-    if (date.isBefore(DateTime(year, 4, 14))) {
-      bYear = year - 594;
-      final prevMonthStarts = [
-        DateTime(year - 1, 4, 14),
-        DateTime(year - 1, 5, 15),
-        DateTime(year - 1, 6, 15),
-        DateTime(year - 1, 7, 16),
-        DateTime(year - 1, 8, 16),
-        DateTime(year - 1, 9, 16),
-        DateTime(year - 1, 10, 16),
-        DateTime(year - 1, 11, 15),
-        DateTime(year - 1, 12, 15),
-        DateTime(year, 1, 14),
-        DateTime(year, 2, 13),
-        DateTime(year, 3, 14),
+  /// বাংলাদেশের সরকারি (বাংলা একাডেমি সংস্কারকৃত) বর্ষপঞ্জি অনুযায়ী
+  /// বাংলা মাসের শুরুর ইংরেজি তারিখ। [startYear] = যে ইংরেজি সালের ১৪ এপ্রিলে
+  /// (পহেলা বৈশাখ) বাংলা বছর শুরু।
+  /// বৈশাখ–আশ্বিন ৩১ দিন, কার্তিক–চৈত্র ৩০ দিন (ফাল্গুন ২৯, লিপ ইয়ারে ৩০)।
+  /// ১ কার্তিক = ১৭ অক্টোবর, ১ অগ্রহায়ণ = ১৬ নভেম্বর, ১ পৌষ = ১৬ ডিসেম্বর,
+  /// ১ মাঘ = ১৫ জানুয়ারি, ১ ফাল্গুন = ১৪ ফেব্রুয়ারি, ১ চৈত্র = ১৫ মার্চ।
+  static List<DateTime> _banglaMonthStarts(int startYear) => [
+        DateTime(startYear, 4, 14),
+        DateTime(startYear, 5, 15),
+        DateTime(startYear, 6, 15),
+        DateTime(startYear, 7, 16),
+        DateTime(startYear, 8, 16),
+        DateTime(startYear, 9, 16),
+        DateTime(startYear, 10, 17),
+        DateTime(startYear, 11, 16),
+        DateTime(startYear, 12, 16),
+        DateTime(startYear + 1, 1, 15),
+        DateTime(startYear + 1, 2, 14),
+        DateTime(startYear + 1, 3, 15),
       ];
-      for (int i = prevMonthStarts.length - 1; i >= 0; i--) {
-        if (!date.isBefore(prevMonthStarts[i])) {
-          bMonth = i;
-          bDay = date.difference(prevMonthStarts[i]).inDays + 1;
-          break;
-        }
-      }
-    } else {
-      for (int i = monthStarts.length - 1; i >= 0; i--) {
-        if (!date.isBefore(monthStarts[i])) {
-          bMonth = i;
-          bDay = date.difference(monthStarts[i]).inDays + 1;
-          break;
-        }
+
+  /// (বাংলা সাল, মাসের index ০–১১, দিন) ফেরত দেয়।
+  static ({int year, int month, int day}) _banglaParts(DateTime input) {
+    final date = DateTime(input.year, input.month, input.day);
+    final int startYear =
+        date.isBefore(DateTime(date.year, 4, 14)) ? date.year - 1 : date.year;
+    final starts = _banglaMonthStarts(startYear);
+    int bMonth = 0;
+    int bDay = 1;
+    for (int i = starts.length - 1; i >= 0; i--) {
+      if (!date.isBefore(starts[i])) {
+        bMonth = i;
+        // UTC দিয়ে গুনে DST-জনিত ১ ঘণ্টার গরমিল এড়ানো হয়েছে
+        bDay = DateTime.utc(date.year, date.month, date.day)
+                .difference(DateTime.utc(starts[i].year, starts[i].month, starts[i].day))
+                .inDays +
+            1;
+        break;
       }
     }
+    return (year: startYear - 593, month: bMonth, day: bDay);
+  }
 
-    return '${_toBangla(bDay)} ${bMonths[bMonth]} ${_toBangla(bYear)}';
+  static String toBangla(DateTime date) {
+    final p = _banglaParts(date);
+    return '${_toBangla(p.day)} ${_banglaMonthNames[p.month]} ${_toBangla(p.year)}';
   }
 
   // বাংলা মাসের index (০=বৈশাখ ... ১১=চৈত্র) থেকে ঋতুর নাম
@@ -378,67 +365,8 @@ class DateHelper {
 
   // "৩০ শ্রাবণ ১৪৩৩" এর বদলে "৩০ শ্রাবণ, বর্ষাকাল" — ক্লক কার্ডে দেখানোর জন্য
   static String toBanglaWithSeason(DateTime date) {
-    final bMonths = [
-      'বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ',
-      'ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ',
-      'পৌষ','মাঘ','ফাল্গুন','চৈত্র'
-    ];
-
-    final year = date.year;
-    int bMonth = 0;
-    int bDay = 1;
-    int bYear = year - 593;
-
-    final monthStarts = [
-      DateTime(year, 4, 14),
-      DateTime(year, 5, 15),
-      DateTime(year, 6, 15),
-      DateTime(year, 7, 16),
-      DateTime(year, 8, 16),
-      DateTime(year, 9, 16),
-      DateTime(year, 10, 16),
-      DateTime(year, 11, 15),
-      DateTime(year, 12, 15),
-      DateTime(year + 1, 1, 14),
-      DateTime(year + 1, 2, 13),
-      DateTime(year + 1, 3, 14),
-    ];
-
-    if (date.isBefore(DateTime(year, 4, 14))) {
-      bYear = year - 594;
-      final prevMonthStarts = [
-        DateTime(year - 1, 4, 14),
-        DateTime(year - 1, 5, 15),
-        DateTime(year - 1, 6, 15),
-        DateTime(year - 1, 7, 16),
-        DateTime(year - 1, 8, 16),
-        DateTime(year - 1, 9, 16),
-        DateTime(year - 1, 10, 16),
-        DateTime(year - 1, 11, 15),
-        DateTime(year - 1, 12, 15),
-        DateTime(year, 1, 14),
-        DateTime(year, 2, 13),
-        DateTime(year, 3, 14),
-      ];
-      for (int i = prevMonthStarts.length - 1; i >= 0; i--) {
-        if (!date.isBefore(prevMonthStarts[i])) {
-          bMonth = i;
-          bDay = date.difference(prevMonthStarts[i]).inDays + 1;
-          break;
-        }
-      }
-    } else {
-      for (int i = monthStarts.length - 1; i >= 0; i--) {
-        if (!date.isBefore(monthStarts[i])) {
-          bMonth = i;
-          bDay = date.difference(monthStarts[i]).inDays + 1;
-          break;
-        }
-      }
-    }
-
-    final season = _seasonNames[bMonth];
-    return '$season, ${_toBangla(bDay)} ${bMonths[bMonth]} ${_toBangla(bYear)}';
+    final p = _banglaParts(date);
+    return '${_seasonNames[p.month]}, ${_toBangla(p.day)} ${_banglaMonthNames[p.month]} ${_toBangla(p.year)}';
   }
 
   static String _toBangla(int n) {

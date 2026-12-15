@@ -288,13 +288,16 @@ object NativePrayerEngine {
         "হেমন্তকাল", "হেমন্তকাল", "শীতকাল", "শীতকাল", "বসন্তকাল", "বসন্তকাল"
     )
 
+    // বাংলাদেশের সরকারি (বাংলা একাডেমি) বর্ষপঞ্জি — Dart-এর DateHelper._banglaMonthStarts()-এর সাথে হুবহু এক।
+    // ১ কার্তিক = ১৭ অক্টোবর, ১ অগ্রহায়ণ = ১৬ নভেম্বর, ১ পৌষ = ১৬ ডিসেম্বর,
+    // ১ মাঘ = ১৫ জানুয়ারি, ১ ফাল্গুন = ১৪ ফেব্রুয়ারি, ১ চৈত্র = ১৫ মার্চ।
     private fun banglaMonthStarts(startYear: Int): Array<LocalDate> = arrayOf(
         LocalDate.of(startYear, 4, 14), LocalDate.of(startYear, 5, 15),
         LocalDate.of(startYear, 6, 15), LocalDate.of(startYear, 7, 16),
         LocalDate.of(startYear, 8, 16), LocalDate.of(startYear, 9, 16),
-        LocalDate.of(startYear, 10, 16), LocalDate.of(startYear, 11, 15),
-        LocalDate.of(startYear, 12, 15), LocalDate.of(startYear + 1, 1, 14),
-        LocalDate.of(startYear + 1, 2, 13), LocalDate.of(startYear + 1, 3, 14)
+        LocalDate.of(startYear, 10, 17), LocalDate.of(startYear, 11, 16),
+        LocalDate.of(startYear, 12, 16), LocalDate.of(startYear + 1, 1, 15),
+        LocalDate.of(startYear + 1, 2, 14), LocalDate.of(startYear + 1, 3, 15)
     )
 
     /** Dart toBanglaWithSeason(): "হেমন্তকাল, ২২ অগ্রহায়ণ ১৪৩৩" */

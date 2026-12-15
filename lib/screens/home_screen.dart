@@ -2598,14 +2598,29 @@ class _ClockCardState extends State<_ClockCard> with SingleTickerProviderStateMi
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        waqt != null ? (waqt['name'] as String) : (isBn ? '—' : '—'),
-                        style: const TextStyle(
-                          color: fastColor,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      // "দুহা/চাশত" (স্পেস ছাড়া '/'-যুক্ত নাম) যেন কখনো দুই লাইনে না ভাঙে:
+                      // '/'-এর পর U+2060 (word joiner) বসিয়ে লাইন-ব্রেক বন্ধ, আর জায়গা কম হলে
+                      // FittedBox লেখাটা সামান্য ছোট করে এক লাইনেই রাখে। অন্য নামের আচরণ আগের মতোই।
+                      Builder(builder: (_) {
+                        final rawName = waqt != null ? (waqt['name'] as String) : '—';
+                        final keepOneLine = rawName.contains('/') && !rawName.contains(' ');
+                        final nameText = Text(
+                          keepOneLine ? rawName.replaceAll('/', '/\u2060') : rawName,
+                          maxLines: keepOneLine ? 1 : null,
+                          softWrap: !keepOneLine,
+                          style: const TextStyle(
+                            color: fastColor,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        );
+                        if (!keepOneLine) return nameText;
+                        return FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: nameText,
+                        );
+                      }),
                       const SizedBox(height: 4),
                       if (waqt != null)
                         Text(

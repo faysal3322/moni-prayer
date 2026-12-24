@@ -8,6 +8,7 @@ import 'surah_detail_screen.dart';
 import 'juz_detail_screen.dart';
 import 'quran_settings_screen.dart';
 import 'bangla_quran_screen.dart';
+import 'hifz_screen.dart';
 
 class QuranScreen extends StatefulWidget {
   final AppLanguage lang;
@@ -40,6 +41,11 @@ class _QuranScreenState extends State<QuranScreen> with SingleTickerProviderStat
       appBar: AppBar(
         title: Text(isBn ? 'কোরআন' : 'Quran'),
         actions: [
+          IconButton(
+            tooltip: 'হিফয ও তিলাওয়াত',
+            icon: const Icon(Icons.mic),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HifzScreen())),
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: isBn ? 'কোরআন সেটিংস' : 'Quran Settings',

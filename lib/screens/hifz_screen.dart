@@ -60,13 +60,14 @@ class _HifzState extends State<HifzScreen> {
   bool muted = false, hearing = false;
   String status = 'প্রস্তুত হচ্ছে…';
   final buf = <double>[];
-  int done = 0, fresh = 0, alarm = 0;
+  int fresh = 0, alarm = 0;
   SharedPreferences? prefs;
   StreamSubscription<Uint8List>? mic;
   Timer? watchdog;
   DateTime lastChunk = DateTime.now();
   bool opening = false;
   double level = 0;
+  int anchor = -1, cost = 0;
   List<double>? test;
   String heardText = '';
   final scroll = ScrollController();
@@ -168,7 +169,7 @@ class _HifzState extends State<HifzScreen> {
         words = list;
         pos = at;
         buf.clear();
-        done = 0;
+        anchor = -1;
         fresh = 0;
         rows = [];
         rowsWidth = 0;
@@ -229,16 +230,16 @@ class _HifzState extends State<HifzScreen> {
     silent = quiet ? silent + n : 0;
     fresh += n;
     if (hearing == quiet && silent != n) setState(() => hearing = !quiet);
-    final paused = silent > 6400;
-    final end = paused || buf.length > 128000;
+    final paused = silent > 4800;
+    final end = paused || buf.length > 96000;
     // থামার অপেক্ষা না করে প্রতি ০.৬ সেকেন্ডে শোনা অংশ যাচাই
-    if (end || (fresh > 9600 && buf.length > silent + 4800)) {
+    if (end || (fresh > max(4000, cost * 48) && buf.length > silent + 4000)) {
       if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end, paused);
       fresh = 0;
       if (end) {
         buf.removeRange(0, max(0, buf.length - (paused ? 4800 : 24000)));
         silent = 0;
-        done = 0;
+        anchor = -1;
       }
     }
   }
@@ -261,60 +262,82 @@ class _HifzState extends State<HifzScreen> {
   void recognize(Float32List samples, bool end, bool paused) {
     final clock = Stopwatch()..start();
     final text = decode(samples);
-    final heard = text.split(' ').map(skel).where((x) => x.isNotEmpty).toList();
-    final before = pos;
-    final old = alarm;
-    // শুধু মিলে যাওয়া শব্দ খরচ হয়; অর্ধেক শোনা শব্দ পরের বার আবার যাচাই হয়
-    var j = done;
-    while (j < heard.length && pos < words.length) {
-      var v = sim(heard[j], words[pos].key), used = 1;
-      if (j + 1 < heard.length) {
-        final two = sim(heard[j] + heard[j + 1], words[pos].key);
-        if (two > v) {
-          v = two;
-          used = 2;
-        }
-      }
-      final last = j + used >= heard.length;
-      if (v >= 0.7 && (!last || end || v == 1)) {
-        words[pos].st = v >= 0.9 && words[pos].st != St.wrong ? St.ok : St.minor;
-        pos++;
-        j += used;
-        done = j;
-      } else {
-        // পরপর দুটি শব্দ সামনে কোথাও মিললে সেখানে চলে যাওয়া
-        var k = -1;
-        if (j + 1 < heard.length) {
-          for (var n = pos + 1; n < min(pos + 25, words.length - 1); n++) {
-            if (sim(heard[j], words[n].key) >= 0.75 && sim(heard[j + 1], words[n + 1].key) >= 0.75) {
-              k = n;
-              break;
-            }
-          }
-        }
-        if (k < 0) {
-          j++;
-        } else {
-          while (pos < k) {
-            words[pos++].st = St.wrong; // বাদ পড়া বা ধরতে না পারা শব্দ
-          }
-        }
-      }
-    }
-    // বাক্য শেষে না-মেলা নতুন শব্দ থাকলে তবেই ভুল
-    if (paused && pos < words.length) {
-      final recent = words.sublist(max(0, pos - 4), pos);
-      if (heard.skip(done).any((h) => !recent.any((w) => sim(h, w.key) >= 0.8))) {
-        words[pos].st = St.wrong;
-        alarm++;
-      }
+    cost = clock.elapsedMilliseconds;
+    final h = text.split(' ').map(skel).join();
+    if (anchor < 0 || anchor > pos) anchor = pos;
+    final before = pos, old = alarm;
+    final quality = h.isEmpty || pos >= words.length ? 0.0 : align(h);
+    if (paused && pos == anchor && h.length >= 4 && quality > 0.5 && pos < words.length) {
+      words[pos].st = St.wrong;
+      alarm++;
     }
     if (!mounted) return;
     setState(() {
-      if (text.isNotEmpty) heardText = '$text (${clock.elapsedMilliseconds}ms)';
+      if (text.isNotEmpty) heardText = '$text (${cost}ms)';
     });
     if (pos != before || alarm != old) save();
     if (pos != before) follow();
+  }
+
+  /// শোনা অক্ষরগুলো সামনের আয়াতের সাথে মেলায়; শব্দ জোড়া লাগলে বা ভাঙলেও ধরে
+  double align(String h) {
+    final from = max(0, anchor - 6), to = min(words.length, anchor + 8 + h.length ~/ 3);
+    final t = StringBuffer();
+    final owner = <int>[];
+    final starts = <int, double>{};
+    for (var w = from; w < to; w++) {
+      starts[owner.length] = w > anchor ? (w - anchor) * 0.7 : (anchor - w) * 0.05;
+      t.write(words[w].key);
+      owner.addAll(List.filled(words[w].key.length, w));
+    }
+    final target = t.toString();
+    final m = h.length, n = owner.length;
+    final d = List.generate(m + 1, (_) => List<double>.filled(n + 1, 1e9));
+    for (var j = 0; j <= n; j++) {
+      d[0][j] = min(starts[j] ?? 1e9, j > 0 ? d[0][j - 1] + 1 : 1e9);
+    }
+    double diag(int i, int j) => d[i - 1][j - 1] + (h[i - 1] == target[j - 1] ? 0 : 1);
+    for (var i = 1; i <= m; i++) {
+      d[i][0] = d[i - 1][0] + 1;
+      for (var j = 1; j <= n; j++) {
+        d[i][j] = min(diag(i, j), min(d[i - 1][j] + 1, d[i][j - 1] + 1));
+      }
+    }
+    var end = 0;
+    for (var j = 1; j <= n; j++) {
+      if (d[m][j] <= d[m][end]) end = j;
+    }
+    final quality = d[m][end] / m;
+    if (quality > 0.45) return quality;
+
+    final hits = <int, int>{};
+    for (var i = m, j = end; i > 0 && j > 0;) {
+      if (d[i][j] == diag(i, j)) {
+        if (h[i - 1] == target[j - 1]) hits[owner[j - 1]] = (hits[owner[j - 1]] ?? 0) + 1;
+        i--;
+        j--;
+      } else if (d[i][j] == d[i - 1][j] + 1) {
+        i--;
+      } else {
+        j--;
+      }
+    }
+    double ratio(int w) => words[w].key.isEmpty ? 1 : (hits[w] ?? 0) / words[w].key.length;
+    final good = [for (var w = pos; w < to; w++) if ((hits[w] ?? 0) > 0 && ratio(w) >= 0.6) w];
+    // একটিমাত্র শব্দের মিলে দূরে লাফ নয়
+    if (good.isEmpty || (good.first > pos + 1 && good.length < 2)) return quality;
+    for (var i = anchor; i <= good.last; i++) {
+      final r = ratio(i);
+      var st = r >= 0.8 ? St.ok : (r >= 0.3 ? St.minor : St.wrong);
+      if (i >= pos) {
+        if (words[i].st == St.wrong && st == St.ok) st = St.minor;
+        words[i].st = st;
+      } else if (st.index < words[i].st.index) {
+        words[i].st = st;
+      }
+    }
+    pos = good.last + 1;
+    return quality;
   }
 
   /// ৬ সেকেন্ড রেকর্ড করে সমস্যা কোথায় তা জানায়
@@ -326,7 +349,7 @@ class _HifzState extends State<HifzScreen> {
     final a = Float32List.fromList(test!);
     test = null;
     buf.clear();
-    done = 0;
+    anchor = -1;
     silent = 0;
     if (!mounted) return;
     say('শুনছি… পড়তে থাকুন');
@@ -404,7 +427,7 @@ class _HifzState extends State<HifzScreen> {
       muted = true;
       w.helped = true;
       buf.clear();
-      done = 0;
+      anchor = -1;
       fresh = 0;
       silent = 0;
     });
@@ -493,7 +516,7 @@ class _HifzState extends State<HifzScreen> {
         // চেপে ধরলে এখান থেকে পড়া শুরু
         setState(() {
           pos = i;
-          done = 0;
+          anchor = -1;
           buf.clear();
         });
       },

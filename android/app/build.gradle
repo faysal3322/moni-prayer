@@ -30,6 +30,13 @@ android {
         versionName "1.0.0"
     }
 
+    // APK ছোট রাখতে শুধু arm64 ফোনের native লাইব্রেরি
+    packagingOptions {
+        jniLibs {
+            excludes += ['lib/armeabi-v7a/**', 'lib/x86/**', 'lib/x86_64/**']
+        }
+    }
+
     buildTypes {
         release {
             signingConfig signingConfigs.debug

@@ -323,10 +323,26 @@ class _HifzState extends State<HifzScreen> {
       }
     }
     double ratio(int w) => words[w].key.isEmpty ? 1 : (hits[w] ?? 0) / words[w].key.length;
-    final good = [for (var w = pos; w < to; w++) if ((hits[w] ?? 0) > 0 && ratio(w) >= 0.6) w];
-    // একটিমাত্র শব্দের মিলে দূরে লাফ নয়
-    if (good.isEmpty || (good.first > pos + 1 && good.length < 2)) return quality;
-    for (var i = anchor; i <= good.last; i++) {
+    bool ok(int w, [double need = 0.6]) =>
+        w < to && (hits[w] ?? 0) > 0 && ratio(w) >= need;
+    // ক্রমানুসারে ভরবে; কোনো শব্দ টপকাতে হলে পরের দুটি শব্দ ভালোভাবে মিলতে হবে
+    var last = pos - 1;
+    for (var w = pos; w < to;) {
+      if (ok(w)) {
+        last = w++;
+        continue;
+      }
+      var g = w + 1;
+      while (g < w + 8 && g < to && !(ok(g, 0.75) && ok(g + 1, 0.75))) {
+        g++;
+      }
+      if (g >= w + 8 || !ok(g, 0.75) || !ok(g + 1, 0.75)) break;
+      if (words[g].key.length + words[g + 1].key.length < 6) break;
+      last = g + 1;
+      w = g + 2;
+    }
+    if (last < pos) return quality;
+    for (var i = anchor; i <= last; i++) {
       final r = ratio(i);
       var st = r >= 0.8 ? St.ok : (r >= 0.3 ? St.minor : St.wrong);
       if (i >= pos) {
@@ -336,7 +352,7 @@ class _HifzState extends State<HifzScreen> {
         words[i].st = st;
       }
     }
-    pos = good.last + 1;
+    pos = last + 1;
     return quality;
   }
 

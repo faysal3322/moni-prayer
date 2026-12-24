@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
@@ -55,9 +56,16 @@ class _HifzState extends State<HifzScreen> {
   List<Map<String, dynamic>> chapters = [];
   List<W> words = [];
   int sura = 1, pos = 0, mode = 1, silent = 0;
-  bool muted = false;
+  bool muted = false, hearing = false;
   String status = 'প্রস্তুত হচ্ছে…';
   final buf = <double>[];
+  int done = 0, fresh = 0, alarm = 0;
+  SharedPreferences? prefs;
+  final scroll = ScrollController();
+  List<List<int>> rows = [];
+  double rowsWidth = 0;
+  static const rowH = 62.0;
+  static const arabic = TextStyle(fontFamily: 'ScheherazadeNew', fontSize: 28);
 
   @override
   void initState() {
@@ -68,7 +76,9 @@ class _HifzState extends State<HifzScreen> {
   Future<void> start() async {
     try {
       chapters = await QuranDatabaseHelper.getChapters();
-      await load(1);
+      prefs = await SharedPreferences.getInstance();
+      mode = prefs!.getInt('hifz_mode') ?? 1;
+      await load(prefs!.getInt('hifz_last') ?? 1);
       final dir = (await getApplicationSupportDirectory()).path;
       for (final n in ['model.int8.onnx', 'tokens.txt']) {
         final f = File('$dir/$n');
@@ -114,13 +124,58 @@ class _HifzState extends State<HifzScreen> {
         list.add(W(t[i], aya, i + 1));
       }
     }
+    // আগের অগ্রগতি ফিরিয়ে আনা
+    final saved = prefs?.getString('hifz_$s') ?? '';
+    var at = 0;
+    if (saved.length == list.length) {
+      for (var i = 0; i < list.length; i++) {
+        final v = int.parse(saved[i]);
+        list[i].st = St.values[v % 4];
+        list[i].helped = v >= 4;
+        if (v % 4 == 1 || v % 4 == 2) at = i + 1;
+      }
+    }
+    prefs?.setInt('hifz_last', s);
     if (mounted) {
       setState(() {
         sura = s;
         words = list;
-        pos = 0;
+        pos = at;
         buf.clear();
+        done = 0;
+        fresh = 0;
+        rows = [];
+        rowsWidth = 0;
       });
+      follow();
+    }
+  }
+
+  void save() => prefs?.setString(
+      'hifz_$sura', words.map((w) => w.st.index + (w.helped ? 4 : 0)).join());
+
+  /// বর্তমান লাইনে স্ক্রল করা
+  void follow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!scroll.hasClients) return;
+        final r = rows.indexWhere((x) => x.contains(pos));
+        if (r < 0) return;
+        scroll.animateTo(min(max(0, r - 2) * rowH, scroll.position.maxScrollExtent),
+            duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+      });
+
+  Future<void> reset() async {
+    final yes = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: const Text('এই সূরার অগ্রগতি মুছবেন?'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('না')),
+                TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('মুছুন')),
+              ],
+            ));
+    if (yes == true) {
+      await prefs?.remove('hifz_$sura');
+      await load(sura);
     }
   }
 
@@ -137,47 +192,59 @@ class _HifzState extends State<HifzScreen> {
     }
     final quiet = sqrt(sum / n) < 0.012;
     silent = quiet ? silent + n : 0;
-    // ৪০০ মি.সে. বিরতি বা ৭ সেকেন্ড হলে যাচাই
-    if (silent > 6400 || buf.length > 112000) {
-      if (buf.length - silent > 4800) recognize(Float32List.fromList(buf));
-      buf.clear();
-      silent = 0;
+    fresh += n;
+    if (hearing == quiet && silent != n) setState(() => hearing = !quiet);
+    final end = silent > 6400 || buf.length > 128000;
+    // থামার অপেক্ষা না করে প্রতি ০.৬ সেকেন্ডে শোনা অংশ যাচাই
+    if (end || (fresh > 9600 && buf.length > silent + 4800)) {
+      if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end);
+      fresh = 0;
+      if (end) {
+        buf.clear();
+        silent = 0;
+        done = 0;
+      }
     }
   }
 
-  void recognize(Float32List samples) {
+  void recognize(Float32List samples, bool end) {
     final s = asr!.createStream();
     s.acceptWaveform(samples: samples, sampleRate: 16000);
     asr!.decode(s);
     final text = asr!.getResult(s).text;
     s.free();
     final heard = text.split(' ').map(skel).where((x) => x.isNotEmpty).toList();
-    if (mounted) setState(() => match(heard));
-  }
-
-  void match(List<String> heard) {
-    for (var h = 0; h < heard.length && pos < words.length; h++) {
-      var best = 0.0, at = pos, used = 1;
-      for (var k = pos; k < min(pos + 3, words.length); k++) {
-        for (var u = 1; u <= 2 && h + u <= heard.length; u++) {
-          final v = sim(heard.sublist(h, h + u).join(), words[k].key) - (k - pos) * 0.05;
-          if (v > best) {
-            best = v;
-            at = k;
-            used = u;
-          }
+    final before = pos;
+    final old = alarm;
+    while (done < heard.length && pos < words.length) {
+      // শেষ শব্দটি অর্ধেক হতে পারে, তাই হুবহু না মিললে অপেক্ষা
+      final last = done == heard.length - 1;
+      var v = sim(heard[done], words[pos].key), used = 1;
+      if (!last) {
+        final two = sim(heard[done] + heard[done + 1], words[pos].key);
+        if (two > v) {
+          v = two;
+          used = 2;
         }
       }
-      if (best >= 0.7 || (at == pos && best >= 0.5)) {
-        for (var i = pos; i < at; i++) {
-          words[i].st = St.wrong; // বাদ পড়েছে
-        }
-        words[at].st = best >= 0.9 ? St.ok : St.minor;
-        pos = at + 1;
-        h += used - 1;
+      if (last && !end && v < 1) break;
+      if (v >= 0.7) {
+        words[pos].st = v >= 0.9 && words[pos].st != St.wrong ? St.ok : St.minor;
+        pos++;
       } else {
-        words[pos].st = St.wrong;
+        // আগের শব্দ আবার পড়লে ভুল ধরা হয় না
+        final again = words.sublist(max(0, pos - 4), pos).any((w) => sim(heard[done], w.key) >= 0.8);
+        if (!again) {
+          words[pos].st = St.wrong;
+          alarm++;
+        }
       }
+      done += used;
+    }
+    if (mounted && (pos != before || alarm != old)) {
+      setState(() {});
+      save();
+      if (pos != before) follow();
     }
   }
 
@@ -189,6 +256,9 @@ class _HifzState extends State<HifzScreen> {
       muted = true;
       w.helped = true;
       buf.clear();
+      done = 0;
+      fresh = 0;
+      silent = 0;
     });
     try {
       await player.setUrl('https://audio.qurancdn.com/wbw/${p(sura)}_${p(w.aya)}_${p(w.no)}.mp3');
@@ -197,66 +267,107 @@ class _HifzState extends State<HifzScreen> {
     } catch (_) {
       say('শব্দটি শোনাতে ইন্টারনেট লাগবে');
     }
+    save();
     if (mounted) setState(() => muted = false);
   }
 
   @override
   void dispose() {
     rec.dispose();
+    scroll.dispose();
     player.dispose();
     asr?.free();
     super.dispose();
   }
 
+  double widthOf(W w) {
+    final t = TextPainter(text: TextSpan(text: w.text, style: arabic), textDirection: TextDirection.rtl)..layout();
+    return max(44, t.width + 16);
+  }
+
+  /// সূরা-জুড়ে টানা লাইন সাজানো; ঋণাত্মক সংখ্যা মানে আয়াত চিহ্ন
+  void pack(double width) {
+    rowsWidth = width;
+    rows = [[]];
+    var used = 0.0;
+    void add(int item, double w) {
+      if (used + w > width && rows.last.isNotEmpty) {
+        rows.add([]);
+        used = 0;
+      }
+      rows.last.add(item);
+      used += w + 5;
+    }
+
+    for (var i = 0; i < words.length; i++) {
+      add(i, widthOf(words[i]));
+      if (i == words.length - 1 || words[i + 1].aya != words[i].aya) add(-words[i].aya, 40);
+    }
+  }
+
   Widget box(int i, bool dark) {
     final w = words[i];
     final ink = dark ? Colors.white : Colors.black;
+    final current = i == pos;
     final c = switch (w.st) {
       St.wrong => Colors.redAccent,
       St.minor => Colors.orange,
-      _ => i == pos ? Colors.teal : ink.withOpacity(0.12),
+      _ => current ? Colors.teal : ink.withOpacity(0.12),
     };
-    final open = w.st == St.ok || w.st == St.minor || w.helped || (w.st == St.wrong && i < pos);
-    final shown = open || mode == 0
-        ? w.text
-        : mode == 2
-            ? w.text.characters.first
-            : '    ';
+    final open = w.st == St.ok || w.st == St.minor || w.helped;
+    final shown = open || mode == 0 ? w.text : (mode == 2 ? w.text.characters.first : '');
+    Widget child = Container(
+      width: widthOf(w),
+      height: 56,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.withOpacity(w.st == St.pending ? 0.07 : 0.15),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: w.helped ? Colors.purpleAccent : c, width: current ? 2 : 1),
+      ),
+      child: Stack(alignment: Alignment.center, children: [
+        Text(shown, maxLines: 1, style: arabic.copyWith(color: open ? ink : ink.withOpacity(0.35))),
+        // শোনার সময় পরের তিন ঘরে সবুজ দাগ
+        if (hearing && !muted && i >= pos && i < pos + 3)
+          const Positioned(
+              bottom: 2, left: 8, right: 8,
+              child: LinearProgressIndicator(minHeight: 2, color: Colors.greenAccent, backgroundColor: Colors.transparent)),
+      ]),
+    );
+    if (current && alarm > 0 && w.st == St.wrong) {
+      // ভুল হলে ঘরটি লাফায় ও ব্লিংক করে
+      child = TweenAnimationBuilder<double>(
+        key: ValueKey(alarm),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 700),
+        child: child,
+        builder: (_, t, ch) => Transform.translate(
+            offset: Offset(sin(t * pi * 8) * 5 * (1 - t), 0),
+            child: Opacity(opacity: t == 1 ? 1 : 0.35 + 0.65 * cos(t * pi * 6).abs(), child: ch)),
+      );
+    }
     return GestureDetector(
       onTap: () => hear(w),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        constraints: const BoxConstraints(minWidth: 58, minHeight: 58),
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: c.withOpacity(w.st == St.pending ? 0.07 : 0.15),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: w.helped ? Colors.purpleAccent : c, width: i == pos ? 2.5 : 1),
-          boxShadow: i == pos ? [BoxShadow(color: Colors.teal.withOpacity(0.5), blurRadius: 12)] : null,
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(shown,
-              style: TextStyle(
-                  fontFamily: 'ScheherazadeNew',
-                  fontSize: 28,
-                  color: open ? (w.st == St.wrong ? Colors.redAccent : ink) : ink.withOpacity(0.35))),
-        ),
-      ),
+      onLongPress: () {
+        // চেপে ধরলে এখান থেকে পড়া শুরু
+        setState(() {
+          pos = i;
+          done = 0;
+          buf.clear();
+        });
+      },
+      child: child,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ayat = words.map((w) => w.aya).toSet().toList();
-    final wrong = words.where((w) => w.st == St.wrong).length;
-    final helped = words.where((w) => w.helped).length;
+    final wrong = words.where((w) => w.st == St.wrong || w.st == St.minor).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('হিফয ও তিলাওয়াত'), centerTitle: true),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+      appBar: AppBar(
+        toolbarHeight: 46,
+        title: DropdownButtonHideUnderline(
           child: DropdownButton<int>(
             isExpanded: true,
             value: chapters.isEmpty ? null : sura,
@@ -267,49 +378,65 @@ class _HifzState extends State<HifzScreen> {
             onChanged: (v) => load(v!),
           ),
         ),
+        actions: [IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
+      ),
+      body: Column(children: [
         SegmentedButton<int>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity(vertical: -4), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
           segments: const [
             ButtonSegment(value: 0, label: Text('দেখে পড়ুন')),
             ButtonSegment(value: 1, label: Text('মুখস্থ')),
             ButtonSegment(value: 2, label: Text('প্রথম অক্ষর')),
           ],
           selected: {mode},
-          onSelectionChanged: (v) => setState(() => mode = v.first),
+          onSelectionChanged: (v) {
+            setState(() => mode = v.first);
+            prefs?.setInt('hifz_mode', mode);
+          },
         ),
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(children: [
-            LinearProgressIndicator(
-                value: words.isEmpty ? 0 : pos / words.length, minHeight: 8, borderRadius: BorderRadius.circular(8)),
-            const SizedBox(height: 6),
-            Text('$pos / ${words.length}   •   ভুল $wrong   •   সাহায্য $helped'),
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          child: Row(children: [
+            Expanded(child: LinearProgressIndicator(value: words.isEmpty ? 0 : pos / words.length, minHeight: 4)),
+            const SizedBox(width: 8),
+            Text('$pos/${words.length}  ভুল $wrong', style: const TextStyle(fontSize: 12)),
           ]),
         ),
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: ayat.length,
-            itemBuilder: (_, n) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Wrap(
-                textDirection: TextDirection.rtl,
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (var i = 0; i < words.length; i++)
-                    if (words[i].aya == ayat[n]) box(i, dark),
-                  Text('﴿${ayat[n]}﴾', style: const TextStyle(color: Colors.teal, fontSize: 18)),
-                ],
-              ),
-            ),
-          ),
+          child: LayoutBuilder(builder: (_, box_) {
+            final width = box_.maxWidth - 16;
+            if (words.isNotEmpty && (rows.isEmpty || rowsWidth != width)) {
+              pack(width);
+              follow();
+            }
+            return ListView.builder(
+              controller: scroll,
+              padding: const EdgeInsets.all(8),
+              itemExtent: rowH,
+              itemCount: rows.length,
+              itemBuilder: (_, r) => Row(textDirection: TextDirection.rtl, children: [
+                for (final i in rows[r])
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 5),
+                    child: i >= 0
+                        ? box(i, dark)
+                        : SizedBox(width: 40, child: Center(child: Text('﴿${-i}﴾', style: const TextStyle(color: Colors.teal, fontSize: 16)))),
+                  ),
+              ]),
+            );
+          }),
         ),
         SafeArea(
-          child: ListTile(
-            leading: Icon(muted ? Icons.volume_up : Icons.mic, color: Colors.teal, size: 32),
-            title: Text(muted ? 'শুনে নিন…' : status),
-            subtitle: const Text('ভুলে গেলে বক্সে চাপ দিন। এটি ভুল করতে পারে, শিক্ষকের বিকল্প নয়।'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(children: [
+              Icon(muted ? Icons.volume_up : Icons.mic, color: hearing ? Colors.greenAccent : Colors.teal, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                  child: Text(muted ? 'শুনে নিন…' : '$status  •  চাপ দিলে শুনবেন',
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+            ]),
           ),
         ),
       ]),

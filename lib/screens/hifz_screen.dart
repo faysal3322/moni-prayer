@@ -111,9 +111,9 @@ class _HifzState extends State<HifzScreen> {
   }
 
   Future<void> load(int s) async {
-    final rows = await QuranDatabaseHelper.getAyatUthmani(s);
+    final data = await QuranDatabaseHelper.getAyatUthmani(s);
     final list = <W>[];
-    for (final r in rows) {
+    for (final r in data) {
       var t = (r['text'] as String)
           .split(' ')
           .where((x) => skel(x).isNotEmpty || x.contains('ا'))

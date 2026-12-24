@@ -1,3 +1,4 @@
+import 'hifz_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -2097,6 +2098,12 @@ class _HomeTabState extends State<_HomeTab> with WidgetsBindingObserver {
         icon: Icons.star,
         gradient: const [Color(0xFFFFCA28), Color(0xFFF9A825)],
         onTap: () => widget.onSelectTab(4),
+      ),
+      CategoryItem(
+        icon: Icons.mic_rounded,
+        gradient: const [Color(0xFF29B6F6), Color(0xFF0277BD)],
+        label: isBn ? 'হিফয' : 'Hifz',
+        onTap: () => _openPage(const HifzScreen()),
       ),
       CategoryItem(
         label: isBn ? 'ক্যালেন্ডার' : 'Calendar',

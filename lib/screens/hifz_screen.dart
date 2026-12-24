@@ -229,13 +229,14 @@ class _HifzState extends State<HifzScreen> {
     silent = quiet ? silent + n : 0;
     fresh += n;
     if (hearing == quiet && silent != n) setState(() => hearing = !quiet);
-    final end = silent > 6400 || buf.length > 128000;
+    final paused = silent > 6400;
+    final end = paused || buf.length > 128000;
     // থামার অপেক্ষা না করে প্রতি ০.৬ সেকেন্ডে শোনা অংশ যাচাই
     if (end || (fresh > 9600 && buf.length > silent + 4800)) {
-      if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end);
+      if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end, paused);
       fresh = 0;
       if (end) {
-        buf.removeRange(0, max(0, buf.length - 4800));
+        buf.removeRange(0, max(0, buf.length - (paused ? 4800 : 24000)));
         silent = 0;
         done = 0;
       }
@@ -257,7 +258,7 @@ class _HifzState extends State<HifzScreen> {
     return text;
   }
 
-  void recognize(Float32List samples, bool end) {
+  void recognize(Float32List samples, bool end, bool paused) {
     final clock = Stopwatch()..start();
     final text = decode(samples);
     final heard = text.split(' ').map(skel).where((x) => x.isNotEmpty).toList();
@@ -281,11 +282,27 @@ class _HifzState extends State<HifzScreen> {
         j += used;
         done = j;
       } else {
-        j++;
+        // পরপর দুটি শব্দ সামনে কোথাও মিললে সেখানে চলে যাওয়া
+        var k = -1;
+        if (j + 1 < heard.length) {
+          for (var n = pos + 1; n < min(pos + 25, words.length - 1); n++) {
+            if (sim(heard[j], words[n].key) >= 0.75 && sim(heard[j + 1], words[n + 1].key) >= 0.75) {
+              k = n;
+              break;
+            }
+          }
+        }
+        if (k < 0) {
+          j++;
+        } else {
+          while (pos < k) {
+            words[pos++].st = St.wrong; // বাদ পড়া বা ধরতে না পারা শব্দ
+          }
+        }
       }
     }
     // বাক্য শেষে না-মেলা নতুন শব্দ থাকলে তবেই ভুল
-    if (end && pos < words.length) {
+    if (paused && pos < words.length) {
       final recent = words.sublist(max(0, pos - 4), pos);
       if (heard.skip(done).any((h) => !recent.any((w) => sim(h, w.key) >= 0.8))) {
         words[pos].st = St.wrong;
@@ -452,7 +469,7 @@ class _HifzState extends State<HifzScreen> {
     };
     final open = w.st == St.ok || w.st == St.minor || w.helped;
     final shown = open || mode == 0 ? w.text : (mode == 2 ? w.text.characters.first : '');
-    Widget child = Container(
+    final Widget child = Container(
       width: widthOf(w),
       height: 56,
       alignment: Alignment.center,
@@ -470,18 +487,6 @@ class _HifzState extends State<HifzScreen> {
               child: LinearProgressIndicator(minHeight: 2, color: Colors.greenAccent, backgroundColor: Colors.transparent)),
       ]),
     );
-    if (current && alarm > 0 && w.st == St.wrong) {
-      // ভুল হলে ঘরটি লাফায় ও ব্লিংক করে
-      child = TweenAnimationBuilder<double>(
-        key: ValueKey(alarm),
-        tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 700),
-        child: child,
-        builder: (_, t, ch) => Transform.translate(
-            offset: Offset(sin(t * pi * 8) * 5 * (1 - t), 0),
-            child: Opacity(opacity: t == 1 ? 1 : 0.35 + 0.65 * cos(t * pi * 6).abs(), child: ch)),
-      );
-    }
     return GestureDetector(
       onTap: () => hear(w),
       onLongPress: () {

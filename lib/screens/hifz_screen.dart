@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -61,6 +62,12 @@ class _HifzState extends State<HifzScreen> {
   final buf = <double>[];
   int done = 0, fresh = 0, alarm = 0;
   SharedPreferences? prefs;
+  StreamSubscription<Uint8List>? mic;
+  Timer? watchdog;
+  DateTime lastChunk = DateTime.now();
+  bool opening = false;
+  double level = 0;
+  String heardText = '';
   final scroll = ScrollController();
   List<List<int>> rows = [];
   double rowsWidth = 0;
@@ -96,14 +103,32 @@ class _HifzState extends State<HifzScreen> {
               tokens: '$dir/tokens.txt',
               numThreads: 2)));
       if (!await rec.hasPermission()) throw 'মাইক্রোফোনের অনুমতি দিন';
-      final stream = await rec.startStream(const RecordConfig(
-          encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1));
+      await openMic();
       if (!mounted) return;
-      stream.listen(onAudio);
+      // ২ সেকেন্ড কোনো শব্দ-ডেটা না এলে মাইক আবার চালু
+      watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
+        if (!muted && DateTime.now().difference(lastChunk).inSeconds >= 2) openMic();
+      });
       say('শুনছি… পড়তে থাকুন');
     } catch (e) {
       say('সমস্যা: $e');
     }
+  }
+
+  Future<void> openMic() async {
+    if (opening) return;
+    opening = true;
+    try {
+      await mic?.cancel();
+      if (await rec.isRecording() || await rec.isPaused()) await rec.stop();
+      final stream = await rec.startStream(const RecordConfig(
+          encoder: AudioEncoder.pcm16bits, sampleRate: 16000, numChannels: 1));
+      if (mounted) mic = stream.listen(onAudio);
+      lastChunk = DateTime.now();
+    } catch (e) {
+      say('মাইক চালু হয়নি: $e');
+    }
+    opening = false;
   }
 
   void say(String s) {
@@ -180,6 +205,7 @@ class _HifzState extends State<HifzScreen> {
   }
 
   void onAudio(Uint8List bytes) {
+    lastChunk = DateTime.now();
     if (muted) return;
     final d = ByteData.sublistView(bytes);
     var sum = 0.0;
@@ -190,7 +216,9 @@ class _HifzState extends State<HifzScreen> {
       buf.add(v);
       sum += v * v;
     }
-    final quiet = sqrt(sum / n) < 0.012;
+    final rms = sqrt(sum / n);
+    final quiet = rms < 0.006;
+    if ((rms - level).abs() > 0.004) setState(() => level = rms);
     silent = quiet ? silent + n : 0;
     fresh += n;
     if (hearing == quiet && silent != n) setState(() => hearing = !quiet);
@@ -208,11 +236,13 @@ class _HifzState extends State<HifzScreen> {
   }
 
   void recognize(Float32List samples, bool end) {
+    final clock = Stopwatch()..start();
     final s = asr!.createStream();
     s.acceptWaveform(samples: samples, sampleRate: 16000);
     asr!.decode(s);
     final text = asr!.getResult(s).text;
     s.free();
+    if (mounted) setState(() => heardText = '$text (${clock.elapsedMilliseconds}ms)');
     final heard = text.split(' ').map(skel).where((x) => x.isNotEmpty).toList();
     final before = pos;
     final old = alarm;
@@ -268,11 +298,16 @@ class _HifzState extends State<HifzScreen> {
       say('শব্দটি শোনাতে ইন্টারনেট লাগবে');
     }
     save();
+    if (!mounted) return;
+    // শোনানোর পর মাইক নতুন করে চালু
+    await openMic();
     if (mounted) setState(() => muted = false);
   }
 
   @override
   void dispose() {
+    watchdog?.cancel();
+    mic?.cancel();
     rec.dispose();
     scroll.dispose();
     player.dispose();
@@ -430,12 +465,17 @@ class _HifzState extends State<HifzScreen> {
         SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(children: [
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+             // মাইকের আওয়াজের মাত্রা ও মডেল যা শুনল
+             LinearProgressIndicator(value: min(1, level * 12), minHeight: 3, color: Colors.greenAccent),
+             Text('শুনলাম: $heardText', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+             Row(children: [
               Icon(muted ? Icons.volume_up : Icons.mic, color: hearing ? Colors.greenAccent : Colors.teal, size: 20),
               const SizedBox(width: 6),
               Expanded(
                   child: Text(muted ? 'শুনে নিন…' : '$status  •  চাপ দিলে শুনবেন',
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+             ]),
             ]),
           ),
         ),

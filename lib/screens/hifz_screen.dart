@@ -67,6 +67,7 @@ class _HifzState extends State<HifzScreen> {
   DateTime lastChunk = DateTime.now();
   bool opening = false;
   double level = 0;
+  List<double>? test;
   String heardText = '';
   final scroll = ScrollController();
   List<List<int>> rows = [];
@@ -208,6 +209,12 @@ class _HifzState extends State<HifzScreen> {
     lastChunk = DateTime.now();
     if (muted) return;
     final d = ByteData.sublistView(bytes);
+    if (test != null) {
+      for (var i = 0; i + 1 < bytes.length; i += 2) {
+        test!.add(d.getInt16(i, Endian.little) / 32768);
+      }
+      return;
+    }
     var sum = 0.0;
     final n = bytes.length ~/ 2;
     if (n == 0) return;
@@ -228,54 +235,148 @@ class _HifzState extends State<HifzScreen> {
       if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end);
       fresh = 0;
       if (end) {
-        buf.clear();
+        buf.removeRange(0, max(0, buf.length - 4800));
         silent = 0;
         done = 0;
       }
     }
   }
 
-  void recognize(Float32List samples, bool end) {
-    final clock = Stopwatch()..start();
+  String decode(Float32List samples) {
+    // আস্তে পড়লে আওয়াজ বাড়িয়ে মডেলে দেওয়া
+    var peak = 0.0;
+    for (final v in samples) {
+      peak = max(peak, v.abs());
+    }
+    final gain = peak > 0.02 ? min(8.0, max(1.0, 0.7 / peak)) : 1.0;
     final s = asr!.createStream();
-    s.acceptWaveform(samples: samples, sampleRate: 16000);
+    s.acceptWaveform(samples: Float32List.fromList([for (final v in samples) v * gain]), sampleRate: 16000);
     asr!.decode(s);
     final text = asr!.getResult(s).text;
     s.free();
-    if (mounted) setState(() => heardText = '$text (${clock.elapsedMilliseconds}ms)');
+    return text;
+  }
+
+  void recognize(Float32List samples, bool end) {
+    final clock = Stopwatch()..start();
+    final text = decode(samples);
     final heard = text.split(' ').map(skel).where((x) => x.isNotEmpty).toList();
     final before = pos;
     final old = alarm;
-    while (done < heard.length && pos < words.length) {
-      // শেষ শব্দটি অর্ধেক হতে পারে, তাই হুবহু না মিললে অপেক্ষা
-      final last = done == heard.length - 1;
-      var v = sim(heard[done], words[pos].key), used = 1;
-      if (!last) {
-        final two = sim(heard[done] + heard[done + 1], words[pos].key);
+    // শুধু মিলে যাওয়া শব্দ খরচ হয়; অর্ধেক শোনা শব্দ পরের বার আবার যাচাই হয়
+    var j = done;
+    while (j < heard.length && pos < words.length) {
+      var v = sim(heard[j], words[pos].key), used = 1;
+      if (j + 1 < heard.length) {
+        final two = sim(heard[j] + heard[j + 1], words[pos].key);
         if (two > v) {
           v = two;
           used = 2;
         }
       }
-      if (last && !end && v < 1) break;
-      if (v >= 0.7) {
+      final last = j + used >= heard.length;
+      if (v >= 0.7 && (!last || end || v == 1)) {
         words[pos].st = v >= 0.9 && words[pos].st != St.wrong ? St.ok : St.minor;
         pos++;
+        j += used;
+        done = j;
       } else {
-        // আগের শব্দ আবার পড়লে ভুল ধরা হয় না
-        final again = words.sublist(max(0, pos - 4), pos).any((w) => sim(heard[done], w.key) >= 0.8);
-        if (!again) {
-          words[pos].st = St.wrong;
-          alarm++;
-        }
+        j++;
       }
-      done += used;
     }
-    if (mounted && (pos != before || alarm != old)) {
-      setState(() {});
-      save();
-      if (pos != before) follow();
+    // বাক্য শেষে না-মেলা নতুন শব্দ থাকলে তবেই ভুল
+    if (end && pos < words.length) {
+      final recent = words.sublist(max(0, pos - 4), pos);
+      if (heard.skip(done).any((h) => !recent.any((w) => sim(h, w.key) >= 0.8))) {
+        words[pos].st = St.wrong;
+        alarm++;
+      }
     }
+    if (!mounted) return;
+    setState(() {
+      if (text.isNotEmpty) heardText = '$text (${clock.elapsedMilliseconds}ms)';
+    });
+    if (pos != before || alarm != old) save();
+    if (pos != before) follow();
+  }
+
+  /// ৬ সেকেন্ড রেকর্ড করে সমস্যা কোথায় তা জানায়
+  Future<void> diagnose() async {
+    if (asr == null || muted || test != null) return;
+    say('পরীক্ষা চলছে: এখন বিসমিল্লাহ পড়ুন (৬ সেকেন্ড)');
+    test = [];
+    await Future.delayed(const Duration(seconds: 6));
+    final a = Float32List.fromList(test!);
+    test = null;
+    buf.clear();
+    done = 0;
+    silent = 0;
+    if (!mounted) return;
+    say('শুনছি… পড়তে থাকুন');
+    var peak = 0.0, sum = 0.0;
+    for (final v in a) {
+      peak = max(peak, v.abs());
+      sum += v * v;
+    }
+    final text = a.isEmpty ? '' : decode(a);
+    final verdict = a.length < 64000
+        ? 'মাইক থেকে পুরো অডিও আসছে না'
+        : peak < 0.03
+            ? 'মাইকের আওয়াজ প্রায় নেই'
+            : text.trim().split(' ').length < 3
+                ? 'অডিও আসছে, কিন্তু মডেল চিনতে পারছে না। রেকর্ডটি শুনে দেখুন'
+                : 'মাইক ও মডেল কাজ করছে';
+
+    // নিজের রেকর্ড শোনার জন্য WAV ফাইল
+    final wav = ByteData(44 + a.length * 2);
+    void tag(int at, String t) {
+      for (var i = 0; i < 4; i++) {
+        wav.setUint8(at + i, t.codeUnitAt(i));
+      }
+    }
+    void u32(int at, int v) => wav.setUint32(at, v, Endian.little);
+    tag(0, 'RIFF');
+    u32(4, 36 + a.length * 2);
+    tag(8, 'WAVE');
+    tag(12, 'fmt ');
+    u32(16, 16);
+    wav.setUint16(20, 1, Endian.little);
+    wav.setUint16(22, 1, Endian.little);
+    u32(24, 16000);
+    u32(28, 32000);
+    wav.setUint16(32, 2, Endian.little);
+    wav.setUint16(34, 16, Endian.little);
+    tag(36, 'data');
+    u32(40, a.length * 2);
+    for (var i = 0; i < a.length; i++) {
+      wav.setInt16(44 + i * 2, (a[i] * 32767).round().clamp(-32768, 32767).toInt(), Endian.little);
+    }
+    final file = File('${(await getTemporaryDirectory()).path}/hifz_test.wav');
+    await file.writeAsBytes(wav.buffer.asUint8List());
+    if (!mounted) return;
+
+    await showDialog(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: const Text('পরীক্ষার ফল'),
+              content: Text('$verdict\n\nঅডিও: ${(a.length / 16000).toStringAsFixed(1)} সেকেন্ড\n'
+                  'সর্বোচ্চ আওয়াজ: ${peak.toStringAsFixed(3)}\n'
+                  'গড় আওয়াজ: ${a.isEmpty ? 0 : sqrt(sum / a.length).toStringAsFixed(3)}\n'
+                  'মডেল শুনল: $text'),
+              actions: [
+                TextButton(
+                    onPressed: () async {
+                      muted = true;
+                      await player.setFilePath(file.path);
+                      await player.play();
+                      await player.stop();
+                      await openMic();
+                      muted = false;
+                    },
+                    child: const Text('আমার রেকর্ড শুনুন')),
+                TextButton(onPressed: () => Navigator.pop(c), child: const Text('বন্ধ')),
+              ],
+            ));
   }
 
   /// বক্সে চাপ দিলে শব্দটি শোনায়; তখন মাইক উপেক্ষা করা হয়
@@ -316,7 +417,7 @@ class _HifzState extends State<HifzScreen> {
   }
 
   double widthOf(W w) {
-    final t = TextPainter(text: TextSpan(text: w.text, style: arabic), textDirection: TextDirection.rtl)..layout();
+    final t = TextPainter(text: TextSpan(text: w.text, style: arabic), textDirection: TextDirection.rtl, textScaler: MediaQuery.textScalerOf(context))..layout();
     return max(44, t.width + 16);
   }
 
@@ -363,7 +464,7 @@ class _HifzState extends State<HifzScreen> {
       child: Stack(alignment: Alignment.center, children: [
         Text(shown, maxLines: 1, style: arabic.copyWith(color: open ? ink : ink.withOpacity(0.35))),
         // শোনার সময় পরের তিন ঘরে সবুজ দাগ
-        if (hearing && !muted && i >= pos && i < pos + 3)
+        if (hearing && !muted && !open && i >= pos && w.aya == words[pos].aya)
           const Positioned(
               bottom: 2, left: 8, right: 8,
               child: LinearProgressIndicator(minHeight: 2, color: Colors.greenAccent, backgroundColor: Colors.transparent)),
@@ -413,7 +514,7 @@ class _HifzState extends State<HifzScreen> {
             onChanged: (v) => load(v!),
           ),
         ),
-        actions: [IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
+        actions: [IconButton(tooltip: 'সমস্যা পরীক্ষা', icon: const Icon(Icons.troubleshoot), onPressed: diagnose), IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
       ),
       body: Column(children: [
         SegmentedButton<int>(

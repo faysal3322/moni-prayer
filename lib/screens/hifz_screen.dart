@@ -72,10 +72,12 @@ class _HifzState extends State<HifzScreen> {
   String heardText = '';
   // পিছিয়ে পড়লে আবার ধরা
   int stuck = 0, candidate = -1;
-  // শিক্ষক
-  bool teacher = true, armed = false;
-  int misses = 0, prompts = 0;
+  // শিক্ষক: delay = কত সেকেন্ড থামলে বলবেন (০ = বন্ধ)
+  int delay = 2, prompts = 0, turn = 0, hint = -1;
+  bool armed = false, lost = false;
   DateTime lastVoice = DateTime.now();
+  final fetching = <String>{};
+  String cache = '';
   double noise = 0.002;
   final scroll = ScrollController();
   List<List<int>> rows = [];
@@ -94,7 +96,8 @@ class _HifzState extends State<HifzScreen> {
       chapters = await QuranDatabaseHelper.getChapters();
       prefs = await SharedPreferences.getInstance();
       mode = prefs!.getInt('hifz_mode') ?? 1;
-      teacher = prefs!.getBool('hifz_teacher') ?? true;
+      delay = prefs!.getInt('hifz_delay') ?? 2;
+      cache = (await getTemporaryDirectory()).path;
       await load(prefs!.getInt('hifz_last') ?? 1);
       final dir = (await getApplicationSupportDirectory()).path;
       for (final n in ['model.int8.onnx', 'tokens.txt']) {
@@ -116,15 +119,16 @@ class _HifzState extends State<HifzScreen> {
       await openMic();
       if (!mounted) return;
       // ২ সেকেন্ড কোনো শব্দ-ডেটা না এলে মাইক আবার চালু
-      watchdog = Timer.periodic(const Duration(seconds: 1), (_) {
+      watchdog = Timer.periodic(const Duration(milliseconds: 250), (_) {
         if (muted) return;
-        if (DateTime.now().difference(lastChunk).inSeconds >= 2) {
+        final now = DateTime.now();
+        if (now.difference(lastChunk).inSeconds >= 2) {
           openMic();
           return;
         }
-        // ছাত্র থেমে থাকলে শিক্ষক পড়ে দেবেন: প্রথমবার ৫ সেকেন্ডে, আবার ১০ সেকেন্ডে
-        final wait = DateTime.now().difference(lastVoice).inSeconds;
-        if (armed && test == null && prompts < 2 && wait >= (prompts == 0 ? 5 : 10)) teach();
+        // পড়তে পড়তে থেমে গেলে তবেই শিক্ষক বলবেন; পড়ার মাঝে কখনো নয়
+        final wait = now.difference(lastVoice).inMilliseconds;
+        if (delay > 0 && armed && !lost && test == null && prompts < 2 && wait >= (delay + prompts * 6) * 1000) teach();
       });
       say('শুনছি… পড়তে থাকুন');
     } catch (e) {
@@ -152,7 +156,7 @@ class _HifzState extends State<HifzScreen> {
     if (mounted) setState(() => status = s);
   }
 
-  Future<void> load(int s) async {
+  Future<void> load(int s, [int? resume]) async {
     final data = await QuranDatabaseHelper.getAyatUthmani(s);
     final list = <W>[];
     for (final r in data) {
@@ -180,8 +184,12 @@ class _HifzState extends State<HifzScreen> {
         if (v % 4 == 1 || v % 4 == 2) at = i + 1;
       }
     }
+    // এই সূরায় শেষ যেখানে ছিলেন সেখানেই ফেরা
+    at = (resume ?? prefs?.getInt('hifz_pos_$s') ?? at).clamp(0, list.length).toInt();
     prefs?.setInt('hifz_last', s);
     if (mounted) {
+      turn++;
+      player.stop();
       setState(() {
         sura = s;
         words = list;
@@ -189,18 +197,70 @@ class _HifzState extends State<HifzScreen> {
         buf.clear();
         anchor = -1;
         fresh = 0;
-        armed = false;
-        stuck = misses = prompts = 0;
-        candidate = -1;
+        muted = false;
+        unsettle();
         rows = [];
         rowsWidth = 0;
       });
       follow();
+      prefetch();
     }
   }
 
-  void save() => prefs?.setString(
-      'hifz_$sura', words.map((w) => w.st.index + (w.helped ? 4 : 0)).join());
+  /// নতুন জায়গা থেকে শুরুর আগে পুরোনো হিসাব মোছা
+  void unsettle() {
+    buf.clear();
+    anchor = -1;
+    fresh = silent = 0;
+    stuck = prompts = 0;
+    candidate = hint = -1;
+    armed = lost = false;
+  }
+
+  void save() {
+    prefs?.setString('hifz_$sura', words.map((w) => w.st.index + (w.helped ? 4 : 0)).join());
+    prefs?.setInt('hifz_pos_$sura', pos);
+  }
+
+  /// সর্বশেষ পাঁচটি পঠিত জায়গা ("সূরা:আয়াত:শব্দ")
+  void remember() {
+    if (pos <= 0 || pos > words.length) return;
+    final aya = words[pos - 1].aya;
+    final list = prefs?.getStringList('hifz_recent') ?? [];
+    // একটানা পড়লে একই জায়গা হালনাগাদ হবে, দূরে গেলে নতুন জায়গা
+    list.removeWhere((e) {
+      final v = e.split(':').map(int.parse).toList();
+      return v[0] == sura && (v[1] - aya).abs() <= 3;
+    });
+    list.insert(0, '$sura:$aya:$pos');
+    prefs?.setStringList('hifz_recent', list.take(5).toList());
+  }
+
+  void showRecent() {
+    final list = prefs?.getStringList('hifz_recent') ?? [];
+    showModalBottomSheet(
+        context: context,
+        builder: (c) => SafeArea(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const ListTile(title: Text('সর্বশেষ পঠিত')),
+                if (list.isEmpty) const ListTile(title: Text('এখনো কিছু পড়া হয়নি')),
+                for (final e in list)
+                  Builder(builder: (_) {
+                    final v = e.split(':').map(int.parse).toList();
+                    final name = chapters.where((x) => x['sura'] == v[0]).map((x) => x['name_transliteration']).join();
+                    return ListTile(
+                      leading: const Icon(Icons.history),
+                      title: Text('${v[0]}. $name'),
+                      subtitle: Text('আয়াত ${v[1]}'),
+                      onTap: () {
+                        Navigator.pop(c);
+                        load(v[0], v[2]);
+                      },
+                    );
+                  }),
+              ]),
+            ));
+  }
 
   /// বর্তমান লাইনে স্ক্রল করা
   void follow() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -223,6 +283,7 @@ class _HifzState extends State<HifzScreen> {
             ));
     if (yes == true) {
       await prefs?.remove('hifz_$sura');
+      await prefs?.remove('hifz_pos_$sura');
       await load(sura);
     }
   }
@@ -308,121 +369,178 @@ class _HifzState extends State<HifzScreen> {
     if (anchor < 0 || anchor > pos) anchor = pos;
     final before = pos, old = alarm;
     final quality = h.isEmpty || pos >= words.length ? 0.0 : align(h);
-    if (pos != before) {
+    var moved = pos != before;
+    if (!moved && h.length >= 16) {
+      // শোনা শেষ অংশ কি এখানকার, নাকি ছাত্র অন্য জায়গায় পড়ছে?
+      lost = !near(h.substring(h.length - 16));
+      if (lost && catchUp(h)) {
+        moved = true;
+        buf.removeRange(0, max(0, buf.length - 8000));
+        anchor = -1;
+      }
+    }
+    if (moved) {
       armed = true;
-      stuck = misses = prompts = 0;
-      candidate = -1;
-    } else if (h.length >= 12 && catchUp(h)) {
-      // ছাত্র এগিয়ে গিয়েছিল, ধরা হয়েছে; পুরোনো অডিও আর লাগবে না
-      buf.removeRange(0, max(0, buf.length - 8000));
-      anchor = -1;
-    } else if (paused && pos == anchor && h.length >= 4 && quality > 0.5 && candidate < 0 && pos < words.length) {
+      lost = false;
+      stuck = prompts = 0;
+      candidate = hint = -1;
+    } else if (paused && !lost && pos == anchor && h.length >= 4 && quality > 0.5 && pos < words.length) {
       words[pos].st = St.wrong;
       alarm++;
-      misses++;
     }
     if (!mounted) return;
     setState(() {
       if (text.isNotEmpty) heardText = '$text (${cost}ms)';
     });
-    if (pos != before || alarm != old) save();
-    if (pos != before) follow();
-    // পরপর দুবার ভুল পড়লে শিক্ষক শুনিয়ে দেবেন
-    if (misses >= 2 && prompts < 2) teach();
+    if (moved || alarm != old) save();
+    if (moved) {
+      remember();
+      follow();
+      prefetch();
+    }
   }
 
-  /// অ্যাপ পিছিয়ে পড়লে: শেষে শোনা অংশ সামনের ৮০ শব্দে খোঁজে।
-  /// ভুল লাফ ঠেকাতে লম্বা ও ভালো মিল পরপর দুবার লাগে।
-  bool catchUp(String h) {
-    if (++stuck < 2 || pos >= words.length) return false;
-    final tail = h.substring(max(0, h.length - 30));
+  /// tail-এর সাথে words[from..to) এর প্রতিটি জায়গার অমিল (কম = ভালো মিল)
+  ({List<int> d, List<int> start, List<int> owner}) compare(String tail, int from, int to) {
     final t = StringBuffer();
     final owner = <int>[];
-    for (var w = pos; w < min(words.length, pos + 80); w++) {
+    for (var w = from; w < to; w++) {
       t.write(words[w].key);
       owner.addAll(List.filled(words[w].key.length, w));
     }
     final target = t.toString();
-    final m = tail.length, n = target.length;
-    if (n == 0) return false;
-    // d = খরচ, from = মিলটি কোন অক্ষর থেকে শুরু
+    final n = target.length;
     var d = List<int>.filled(n + 1, 0);
-    var from = List<int>.generate(n + 1, (j) => j);
-    for (var i = 1; i <= m; i++) {
+    var start = List<int>.generate(n + 1, (j) => j);
+    for (var i = 1; i <= tail.length; i++) {
       final c = List<int>.filled(n + 1, i);
       final f = List<int>.filled(n + 1, 0);
       for (var j = 1; j <= n; j++) {
-        var cost = d[j - 1] + (tail[i - 1] == target[j - 1] ? 0 : 1);
-        var start = from[j - 1];
-        if (d[j] + 1 < cost) {
-          cost = d[j] + 1;
-          start = from[j];
+        var best = d[j - 1] + (tail[i - 1] == target[j - 1] ? 0 : 1);
+        var at = start[j - 1];
+        if (d[j] + 1 < best) {
+          best = d[j] + 1;
+          at = start[j];
         }
-        if (c[j - 1] + 1 < cost) {
-          cost = c[j - 1] + 1;
-          start = f[j - 1];
+        if (c[j - 1] + 1 < best) {
+          best = c[j - 1] + 1;
+          at = f[j - 1];
         }
-        c[j] = cost;
-        f[j] = start;
+        c[j] = best;
+        f[j] = at;
       }
       d = c;
-      from = f;
+      start = f;
     }
-    var end = 1;
+    return (d: d, start: start, owner: owner);
+  }
+
+  bool near(String tail) {
+    final r = compare(tail, max(0, pos - 14), min(words.length, pos + 4));
+    return r.d.skip(1).any((x) => x <= tail.length * 0.3);
+  }
+
+  /// ছাত্র যেখানে পড়ছে পুরো সূরায় খুঁজে সেখানে চলে যাওয়া
+  bool catchUp(String h) {
+    stuck++;
+    final tail = h.substring(max(0, h.length - 36));
+    final r = compare(tail, 0, words.length);
+    final n = r.owner.length;
+    if (n == 0) return false;
+    var best = 1;
     for (var j = 2; j <= n; j++) {
-      if (d[j] < d[end]) end = j; // সমান হলে কাছেরটি
+      if (r.d[j] < r.d[best]) best = j;
     }
-    var first = owner[min(from[end], n - 1)];
-    var last = owner[end - 1];
-    // অর্ধেক শোনা শেষ শব্দ ধরা হবে না
-    if (end < n && owner[end] == last) last--;
-    if (d[end] > m * 0.2 || last - first < 2 || last <= pos + 1) {
+    if (r.d[best] > tail.length * 0.2) {
       candidate = -1;
       return false;
     }
+    // একই কথা কয়েক জায়গায় থাকলে সামনের সবচেয়ে কাছেরটি
+    var end = -1, places = 0, seen = -100;
+    for (var j = 1; j <= n; j++) {
+      if (r.d[j] > r.d[best] + 1) continue;
+      final w = r.owner[j - 1];
+      if (w - seen > 8) places++;
+      seen = w;
+      if (end < 0 && w >= pos) end = j;
+      if (end >= 0 && r.owner[end - 1] + 3 >= w && r.d[j] < r.d[end]) end = j;
+    }
+    if (places == 1) end = best;
+    if (end < 0 || (places > 1 && r.owner[end - 1] > pos + 60)) return false;
+    final first = r.owner[min(r.start[end], n - 1)];
+    var last = r.owner[end - 1];
+    if (end < n && r.owner[end] == last) last--; // অর্ধেক শোনা শব্দ নয়
+    if (last - first < 2 || (last <= pos + 1 && last >= pos - 8)) return false;
     final confirmed = candidate >= 0 && last >= candidate && last <= candidate + 8;
+    final sure = places == 1 && tail.length >= 24 && r.d[end] <= tail.length * 0.1;
     candidate = last;
-    if (!confirmed) return false;
-    // মাঝের যে শব্দ শোনা যায়নি সেগুলো কমলা (যাচাই দরকার)
-    for (var i = pos; i <= last; i++) {
-      words[i].st = i < first ? St.minor : St.ok;
+    if (!sure && !confirmed) return false;
+    // পড়ার মাঝে বাদ পড়া শব্দ লাল থাকবে; অনেক দূরে গেলে সেটা নতুন জায়গা থেকে পড়া
+    if (armed && first > pos && first - pos <= 250) {
+      for (var i = pos; i < first; i++) {
+        words[i].st = St.wrong;
+      }
+      alarm++;
+    }
+    for (var i = first; i <= last; i++) {
+      words[i].st = words[i].st == St.wrong ? St.minor : St.ok;
     }
     pos = last + 1;
-    armed = true;
-    stuck = misses = prompts = 0;
-    candidate = -1;
     return true;
   }
 
-  /// শিক্ষক: আটকে যাওয়া ঘর লাল করে শব্দটি পড়ে শোনান।
-  /// দ্বিতীয়বার সাথে পরের দুটি শব্দও (একই আয়াতের) শোনান।
+  /// শিক্ষক: থেমে যাওয়া জায়গা থেকে পাঁচটি শব্দ পড়ে দেন
   Future<void> teach() async {
-    if (!teacher || muted || pos >= words.length) return;
-    final first = words[pos];
-    final list = [first];
-    for (var i = pos + 1; prompts > 0 && i < min(words.length, pos + 3) && words[i].aya == first.aya; i++) {
-      list.add(words[i]);
-    }
+    if (muted || pos >= words.length) return;
     prompts++;
-    misses = 0;
-    setState(() {
-      first.st = St.wrong;
-    });
+    final list = words.sublist(pos, min(words.length, pos + 5));
+    hint = pos + list.length;
+    setState(() => list.first.st = St.wrong);
     alarm++;
     save();
     follow();
-    await speak(list);
+    await speak(list, 1.25);
+  }
+
+  File clip(W w) {
+    String p(int x) => x.toString().padLeft(3, '0');
+    return File('$cache/wbw_${p(sura)}_${p(w.aya)}_${p(w.no)}.mp3');
+  }
+
+  Uri link(W w) => Uri.parse('https://audio.qurancdn.com/wbw/${clip(w).path.split('wbw_').last}');
+
+  /// সামনের শব্দগুলোর অডিও আগেই নামিয়ে রাখা, যাতে সাথে সাথে বাজে
+  void prefetch() {
+    if (cache.isEmpty) return;
+    for (var i = pos; i < min(words.length, pos + 8); i++) {
+      final file = clip(words[i]), url = link(words[i]);
+      if (file.existsSync() || !fetching.add(file.path)) continue;
+      () async {
+        try {
+          final r = await http.get(url).timeout(const Duration(seconds: 10));
+          if (r.statusCode == 200) {
+            final part = await File('${file.path}.part').writeAsBytes(r.bodyBytes);
+            await part.rename(file.path);
+          }
+        } catch (_) {
+          // ইন্টারনেট না থাকলে পরে আবার চেষ্টা হবে
+        }
+        fetching.remove(file.path);
+      }();
+    }
   }
 
   /// শোনা অক্ষরগুলো সামনের আয়াতের সাথে মেলায়; শব্দ জোড়া লাগলে বা ভাঙলেও ধরে
   double align(String h) {
-    final from = max(0, anchor - 6), to = min(words.length, anchor + 3 + h.length ~/ 2);
+    final from = max(0, anchor - 6), to = min(words.length, max(anchor, hint) + 3 + h.length ~/ 2);
     final t = StringBuffer();
     final owner = <int>[];
     final starts = <int, double>{};
     for (var w = from; w < to; w++) {
       // পিছন থেকে (পুনরায় পড়া) শুরু হতে পারে, কিন্তু সামনে লাফিয়ে নয়
       if (w <= anchor) starts[owner.length] = (anchor - w) * 0.05;
+      // শিক্ষক যে শব্দগুলো বলেছেন তার যেকোনোটি থেকে ধরা যাবে
+      if (w > anchor && w < hint) starts[owner.length] = 0.1;
       t.write(words[w].key);
       owner.addAll(List.filled(words[w].key.length, w));
     }
@@ -464,7 +582,14 @@ class _HifzState extends State<HifzScreen> {
         w < to && (hits[w] ?? 0) > 0 && ratio(w) >= (words[w].key.length <= 2 ? 1 : need);
     // ক্রমানুসারে ভরবে; বড়জোর একটি শব্দ টপকানো যাবে, যদি ঠিক পরের দুটি ভালোভাবে মেলে
     var last = pos - 1;
-    for (var w = pos; w < to;) {
+    var begin = pos;
+    for (var w = pos; w < min(hint, to); w++) {
+      if (ok(w) && (w == pos || ok(w + 1))) {
+        begin = w;
+        break;
+      }
+    }
+    for (var w = begin; w < to;) {
       if (words[w].key.isEmpty) {
         w++;
       } else if (ok(w)) {
@@ -477,7 +602,7 @@ class _HifzState extends State<HifzScreen> {
       }
     }
     if (last < pos) return quality;
-    for (var i = anchor; i <= last; i++) {
+    for (var i = max(anchor, begin > pos ? begin : anchor); i <= last; i++) {
       final r = ratio(i);
       var st = r >= 0.8 ? St.ok : (r >= 0.3 ? St.minor : St.wrong);
       if (i >= pos) {
@@ -570,40 +695,53 @@ class _HifzState extends State<HifzScreen> {
             ));
   }
 
-  /// বক্সে চাপ দিলে শব্দটি শোনায়
-  Future<void> hear(W w) => speak([w]);
+  /// বক্সে চাপ: সাথে সাথে শব্দ দেখায়, শোনায়, আর পড়ার জায়গা এখানে আনে
+  void hear(int i) {
+    setState(() {
+      pos = i;
+      words[i].helped = true;
+      unsettle();
+    });
+    save();
+    prefetch();
+    speak([words[i]], 1.0);
+  }
 
-  /// শব্দগুলো জোরে পড়ে শোনায়; তখন মাইক উপেক্ষা করা হয়
-  Future<void> speak(List<W> list) async {
-    if (muted) return;
-    final s = sura;
-    String p(int x) => x.toString().padLeft(3, '0');
+  /// শব্দগুলো পড়ে শোনায়। নতুন ডাক এলে আগেরটি সাথে সাথে থেমে যায়।
+  Future<void> speak(List<W> list, double speed) async {
+    final mine = ++turn;
     setState(() {
       muted = true;
+      for (final w in list) {
+        w.helped = true;
+      }
       buf.clear();
       anchor = -1;
-      fresh = 0;
-      silent = 0;
+      fresh = silent = 0;
     });
     try {
+      await player.stop();
+      if (mine != turn) return;
       await player.setVolume(1.0);
-      for (final w in list) {
-        if (!mounted || sura != s) break;
-        setState(() => w.helped = true);
-        await player
-            .setUrl('https://audio.qurancdn.com/wbw/${p(s)}_${p(w.aya)}_${p(w.no)}.mp3')
-            .timeout(const Duration(seconds: 8));
-        await player.play().timeout(const Duration(seconds: 8));
-        await player.stop();
-      }
+      await player.setSpeed(speed);
+      await player
+          .setAudioSource(ConcatenatingAudioSource(children: [
+            for (final w in list) clip(w).existsSync() ? AudioSource.file(clip(w).path) : AudioSource.uri(link(w))
+          ]))
+          .timeout(const Duration(seconds: 8));
+      if (mine != turn) return;
+      await player.play().timeout(const Duration(seconds: 30));
+      if (mine != turn) return;
+      await player.stop();
     } catch (_) {
+      if (mine != turn) return;
       await player.stop();
       say('শব্দটি শোনাতে ইন্টারনেট লাগবে');
     }
-    if (!mounted) return;
+    if (!mounted || mine != turn) return;
     save();
-    // শোনানোর পর মাইক নতুন করে চালু
     await openMic();
+    if (mine != turn) return;
     lastVoice = DateTime.now();
     if (mounted) setState(() => muted = false);
   }
@@ -674,18 +812,18 @@ class _HifzState extends State<HifzScreen> {
       ]),
     );
     return GestureDetector(
-      onTap: () => hear(w),
+      onTap: () => hear(i),
       onLongPress: () {
-        // চেপে ধরলে এখান থেকে পড়া শুরু
+        // চেপে ধরলে শব্দ না শুনিয়ে এখান থেকে পড়া শুরু
+        turn++;
+        player.stop();
         setState(() {
+          muted = false;
           pos = i;
-          anchor = -1;
-          buf.clear();
-          stuck = misses = prompts = 0;
-          candidate = -1;
-          armed = true;
-          lastVoice = DateTime.now();
+          unsettle();
         });
+        save();
+        prefetch();
       },
       child: child,
     );
@@ -709,13 +847,28 @@ class _HifzState extends State<HifzScreen> {
             onChanged: (v) => load(v!),
           ),
         ),
-        actions: [IconButton(
-              tooltip: teacher ? 'শিক্ষক চালু' : 'শিক্ষক বন্ধ',
-              icon: Icon(teacher ? Icons.record_voice_over : Icons.voice_over_off),
-              onPressed: () {
-                setState(() => teacher = !teacher);
-                prefs?.setBool('hifz_teacher', teacher);
-              }), IconButton(tooltip: 'সমস্যা পরীক্ষা', icon: const Icon(Icons.troubleshoot), onPressed: diagnose), IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
+        actions: [
+          PopupMenuButton<int>(
+            tooltip: 'শিক্ষক',
+            icon: Icon(delay > 0 ? Icons.record_voice_over : Icons.voice_over_off),
+            onSelected: (v) {
+              setState(() => delay = v);
+              prefs?.setInt('hifz_delay', v);
+            },
+            itemBuilder: (_) => [
+              for (final e in const {2: '২ সেকেন্ড থামলে বলবে', 3: '৩ সেকেন্ড থামলে বলবে', 5: '৫ সেকেন্ড থামলে বলবে', 0: 'শিক্ষক বন্ধ'}.entries)
+                CheckedPopupMenuItem(value: e.key, checked: delay == e.key, child: Text(e.value)),
+            ],
+          ),
+          IconButton(tooltip: 'সর্বশেষ পঠিত', icon: const Icon(Icons.history), onPressed: showRecent),
+          PopupMenuButton<int>(
+            onSelected: (v) => v == 0 ? diagnose() : reset(),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 0, child: Text('সমস্যা পরীক্ষা')),
+              PopupMenuItem(value: 1, child: Text('অগ্রগতি মুছুন')),
+            ],
+          ),
+        ],
       ),
       body: Column(children: [
         SegmentedButton<int>(

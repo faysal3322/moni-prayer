@@ -281,12 +281,13 @@ class _HifzState extends State<HifzScreen> {
 
   /// শোনা অক্ষরগুলো সামনের আয়াতের সাথে মেলায়; শব্দ জোড়া লাগলে বা ভাঙলেও ধরে
   double align(String h) {
-    final from = max(0, anchor - 6), to = min(words.length, anchor + 8 + h.length ~/ 3);
+    final from = max(0, anchor - 6), to = min(words.length, anchor + 3 + h.length ~/ 2);
     final t = StringBuffer();
     final owner = <int>[];
     final starts = <int, double>{};
     for (var w = from; w < to; w++) {
-      starts[owner.length] = w > anchor ? (w - anchor) * 0.7 : (anchor - w) * 0.05;
+      // পিছন থেকে (পুনরায় পড়া) শুরু হতে পারে, কিন্তু সামনে লাফিয়ে নয়
+      if (w <= anchor) starts[owner.length] = (anchor - w) * 0.05;
       t.write(words[w].key);
       owner.addAll(List.filled(words[w].key.length, w));
     }
@@ -298,7 +299,7 @@ class _HifzState extends State<HifzScreen> {
     }
     double diag(int i, int j) => d[i - 1][j - 1] + (h[i - 1] == target[j - 1] ? 0 : 1);
     for (var i = 1; i <= m; i++) {
-      d[i][0] = d[i - 1][0] + 1;
+      d[i][0] = d[i - 1][0] + 0.6; // শুরুর বাড়তি শব্দ (যেমন আউযুবিল্লাহ)
       for (var j = 1; j <= n; j++) {
         d[i][j] = min(diag(i, j), min(d[i - 1][j] + 1, d[i][j - 1] + 1));
       }
@@ -323,23 +324,22 @@ class _HifzState extends State<HifzScreen> {
       }
     }
     double ratio(int w) => words[w].key.isEmpty ? 1 : (hits[w] ?? 0) / words[w].key.length;
+    // দুই অক্ষর বা তার ছোট শব্দ পুরোপুরি মিলতে হবে
     bool ok(int w, [double need = 0.6]) =>
-        w < to && (hits[w] ?? 0) > 0 && ratio(w) >= need;
-    // ক্রমানুসারে ভরবে; কোনো শব্দ টপকাতে হলে পরের দুটি শব্দ ভালোভাবে মিলতে হবে
+        w < to && (hits[w] ?? 0) > 0 && ratio(w) >= (words[w].key.length <= 2 ? 1 : need);
+    // ক্রমানুসারে ভরবে; বড়জোর একটি শব্দ টপকানো যাবে, যদি ঠিক পরের দুটি ভালোভাবে মেলে
     var last = pos - 1;
     for (var w = pos; w < to;) {
-      if (ok(w)) {
+      if (words[w].key.isEmpty) {
+        w++;
+      } else if (ok(w)) {
         last = w++;
-        continue;
+      } else if (ok(w + 1, 0.8) && ok(w + 2, 0.8) && words[w + 1].key.length + words[w + 2].key.length >= 6) {
+        last = w + 2;
+        w += 3;
+      } else {
+        break;
       }
-      var g = w + 1;
-      while (g < w + 8 && g < to && !(ok(g, 0.75) && ok(g + 1, 0.75))) {
-        g++;
-      }
-      if (g >= w + 8 || !ok(g, 0.75) || !ok(g + 1, 0.75)) break;
-      if (words[g].key.length + words[g + 1].key.length < 6) break;
-      last = g + 1;
-      w = g + 2;
     }
     if (last < pos) return quality;
     for (var i = anchor; i <= last; i++) {

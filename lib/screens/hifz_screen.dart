@@ -70,6 +70,13 @@ class _HifzState extends State<HifzScreen> {
   int anchor = -1, cost = 0;
   List<double>? test;
   String heardText = '';
+  // পিছিয়ে পড়লে আবার ধরা
+  int stuck = 0, candidate = -1;
+  // শিক্ষক
+  bool teacher = true, armed = false;
+  int misses = 0, prompts = 0;
+  DateTime lastVoice = DateTime.now();
+  double noise = 0.002;
   final scroll = ScrollController();
   List<List<int>> rows = [];
   double rowsWidth = 0;
@@ -87,6 +94,7 @@ class _HifzState extends State<HifzScreen> {
       chapters = await QuranDatabaseHelper.getChapters();
       prefs = await SharedPreferences.getInstance();
       mode = prefs!.getInt('hifz_mode') ?? 1;
+      teacher = prefs!.getBool('hifz_teacher') ?? true;
       await load(prefs!.getInt('hifz_last') ?? 1);
       final dir = (await getApplicationSupportDirectory()).path;
       for (final n in ['model.int8.onnx', 'tokens.txt']) {
@@ -108,8 +116,15 @@ class _HifzState extends State<HifzScreen> {
       await openMic();
       if (!mounted) return;
       // ২ সেকেন্ড কোনো শব্দ-ডেটা না এলে মাইক আবার চালু
-      watchdog = Timer.periodic(const Duration(seconds: 2), (_) {
-        if (!muted && DateTime.now().difference(lastChunk).inSeconds >= 2) openMic();
+      watchdog = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (muted) return;
+        if (DateTime.now().difference(lastChunk).inSeconds >= 2) {
+          openMic();
+          return;
+        }
+        // ছাত্র থেমে থাকলে শিক্ষক পড়ে দেবেন: প্রথমবার ৫ সেকেন্ডে, আবার ১০ সেকেন্ডে
+        final wait = DateTime.now().difference(lastVoice).inSeconds;
+        if (armed && test == null && prompts < 2 && wait >= (prompts == 0 ? 5 : 10)) teach();
       });
       say('শুনছি… পড়তে থাকুন');
     } catch (e) {
@@ -146,7 +161,10 @@ class _HifzState extends State<HifzScreen> {
           .where((x) => skel(x).isNotEmpty || x.contains('ا'))
           .toList();
       final aya = r['aya'] as int;
-      if (aya == 1 && s != 1 && s != 9) t = t.skip(4).toList(); // বিসমিল্লাহ
+      // আয়াতের লেখায় বিসমিল্লাহ থাকলেই কেবল বাদ যাবে
+      if (aya == 1 && s != 1 && t.length > 4 && skel(t[0]) == 'بسم' && skel(t[1]) == 'لله') {
+        t = t.skip(4).toList();
+      }
       for (var i = 0; i < t.length; i++) {
         list.add(W(t[i], aya, i + 1));
       }
@@ -171,6 +189,9 @@ class _HifzState extends State<HifzScreen> {
         buf.clear();
         anchor = -1;
         fresh = 0;
+        armed = false;
+        stuck = misses = prompts = 0;
+        candidate = -1;
         rows = [];
         rowsWidth = 0;
       });
@@ -225,7 +246,10 @@ class _HifzState extends State<HifzScreen> {
       sum += v * v;
     }
     final rms = sqrt(sum / n);
-    final quiet = rms < 0.006;
+    // ঘরের আওয়াজ অনুযায়ী নীরবতার সীমা
+    noise = rms < noise ? rms : min(0.006, noise * 1.003 + 0.000005);
+    final quiet = rms < max(0.006, noise * 2.5);
+    if (!quiet) lastVoice = DateTime.now();
     if ((rms - level).abs() > 0.004) setState(() => level = rms);
     silent = quiet ? silent + n : 0;
     fresh += n;
@@ -237,11 +261,28 @@ class _HifzState extends State<HifzScreen> {
       if (buf.length > silent + 4800) recognize(Float32List.fromList(buf), end, paused);
       fresh = 0;
       if (end) {
-        buf.removeRange(0, max(0, buf.length - (paused ? 4800 : 24000)));
+        // দ্রুত পড়ার সময় শব্দের মাঝখানে না কেটে সবচেয়ে শান্ত জায়গায় কাটা
+        buf.removeRange(0, paused ? max(0, buf.length - 4800) : quietCut());
         silent = 0;
         anchor = -1;
       }
     }
+  }
+
+  int quietCut() {
+    var best = max(0, buf.length - 24000);
+    var low = double.infinity;
+    for (var i = best; i + 1600 <= buf.length - 4000; i += 800) {
+      var e = 0.0;
+      for (var j = i; j < i + 1600; j++) {
+        e += buf[j] * buf[j];
+      }
+      if (e < low) {
+        low = e;
+        best = i + 800;
+      }
+    }
+    return best;
   }
 
   String decode(Float32List samples) {
@@ -267,9 +308,18 @@ class _HifzState extends State<HifzScreen> {
     if (anchor < 0 || anchor > pos) anchor = pos;
     final before = pos, old = alarm;
     final quality = h.isEmpty || pos >= words.length ? 0.0 : align(h);
-    if (paused && pos == anchor && h.length >= 4 && quality > 0.5 && pos < words.length) {
+    if (pos != before) {
+      armed = true;
+      stuck = misses = prompts = 0;
+      candidate = -1;
+    } else if (h.length >= 12 && catchUp(h)) {
+      // ছাত্র এগিয়ে গিয়েছিল, ধরা হয়েছে; পুরোনো অডিও আর লাগবে না
+      buf.removeRange(0, max(0, buf.length - 8000));
+      anchor = -1;
+    } else if (paused && pos == anchor && h.length >= 4 && quality > 0.5 && candidate < 0 && pos < words.length) {
       words[pos].st = St.wrong;
       alarm++;
+      misses++;
     }
     if (!mounted) return;
     setState(() {
@@ -277,6 +327,91 @@ class _HifzState extends State<HifzScreen> {
     });
     if (pos != before || alarm != old) save();
     if (pos != before) follow();
+    // পরপর দুবার ভুল পড়লে শিক্ষক শুনিয়ে দেবেন
+    if (misses >= 2 && prompts < 2) teach();
+  }
+
+  /// অ্যাপ পিছিয়ে পড়লে: শেষে শোনা অংশ সামনের ৮০ শব্দে খোঁজে।
+  /// ভুল লাফ ঠেকাতে লম্বা ও ভালো মিল পরপর দুবার লাগে।
+  bool catchUp(String h) {
+    if (++stuck < 2 || pos >= words.length) return false;
+    final tail = h.substring(max(0, h.length - 30));
+    final t = StringBuffer();
+    final owner = <int>[];
+    for (var w = pos; w < min(words.length, pos + 80); w++) {
+      t.write(words[w].key);
+      owner.addAll(List.filled(words[w].key.length, w));
+    }
+    final target = t.toString();
+    final m = tail.length, n = target.length;
+    if (n == 0) return false;
+    // d = খরচ, from = মিলটি কোন অক্ষর থেকে শুরু
+    var d = List<int>.filled(n + 1, 0);
+    var from = List<int>.generate(n + 1, (j) => j);
+    for (var i = 1; i <= m; i++) {
+      final c = List<int>.filled(n + 1, i);
+      final f = List<int>.filled(n + 1, 0);
+      for (var j = 1; j <= n; j++) {
+        var cost = d[j - 1] + (tail[i - 1] == target[j - 1] ? 0 : 1);
+        var start = from[j - 1];
+        if (d[j] + 1 < cost) {
+          cost = d[j] + 1;
+          start = from[j];
+        }
+        if (c[j - 1] + 1 < cost) {
+          cost = c[j - 1] + 1;
+          start = f[j - 1];
+        }
+        c[j] = cost;
+        f[j] = start;
+      }
+      d = c;
+      from = f;
+    }
+    var end = 1;
+    for (var j = 2; j <= n; j++) {
+      if (d[j] < d[end]) end = j; // সমান হলে কাছেরটি
+    }
+    var first = owner[min(from[end], n - 1)];
+    var last = owner[end - 1];
+    // অর্ধেক শোনা শেষ শব্দ ধরা হবে না
+    if (end < n && owner[end] == last) last--;
+    if (d[end] > m * 0.2 || last - first < 2 || last <= pos + 1) {
+      candidate = -1;
+      return false;
+    }
+    final confirmed = candidate >= 0 && last >= candidate && last <= candidate + 8;
+    candidate = last;
+    if (!confirmed) return false;
+    // মাঝের যে শব্দ শোনা যায়নি সেগুলো কমলা (যাচাই দরকার)
+    for (var i = pos; i <= last; i++) {
+      words[i].st = i < first ? St.minor : St.ok;
+    }
+    pos = last + 1;
+    armed = true;
+    stuck = misses = prompts = 0;
+    candidate = -1;
+    return true;
+  }
+
+  /// শিক্ষক: আটকে যাওয়া ঘর লাল করে শব্দটি পড়ে শোনান।
+  /// দ্বিতীয়বার সাথে পরের দুটি শব্দও (একই আয়াতের) শোনান।
+  Future<void> teach() async {
+    if (!teacher || muted || pos >= words.length) return;
+    final first = words[pos];
+    final list = [first];
+    for (var i = pos + 1; prompts > 0 && i < min(words.length, pos + 3) && words[i].aya == first.aya; i++) {
+      list.add(words[i]);
+    }
+    prompts++;
+    misses = 0;
+    setState(() {
+      first.st = St.wrong;
+    });
+    alarm++;
+    save();
+    follow();
+    await speak(list);
   }
 
   /// শোনা অক্ষরগুলো সামনের আয়াতের সাথে মেলায়; শব্দ জোড়া লাগলে বা ভাঙলেও ধরে
@@ -435,29 +570,41 @@ class _HifzState extends State<HifzScreen> {
             ));
   }
 
-  /// বক্সে চাপ দিলে শব্দটি শোনায়; তখন মাইক উপেক্ষা করা হয়
-  Future<void> hear(W w) async {
+  /// বক্সে চাপ দিলে শব্দটি শোনায়
+  Future<void> hear(W w) => speak([w]);
+
+  /// শব্দগুলো জোরে পড়ে শোনায়; তখন মাইক উপেক্ষা করা হয়
+  Future<void> speak(List<W> list) async {
     if (muted) return;
+    final s = sura;
     String p(int x) => x.toString().padLeft(3, '0');
     setState(() {
       muted = true;
-      w.helped = true;
       buf.clear();
       anchor = -1;
       fresh = 0;
       silent = 0;
     });
     try {
-      await player.setUrl('https://audio.qurancdn.com/wbw/${p(sura)}_${p(w.aya)}_${p(w.no)}.mp3');
-      await player.play();
-      await player.stop();
+      await player.setVolume(1.0);
+      for (final w in list) {
+        if (!mounted || sura != s) break;
+        setState(() => w.helped = true);
+        await player
+            .setUrl('https://audio.qurancdn.com/wbw/${p(s)}_${p(w.aya)}_${p(w.no)}.mp3')
+            .timeout(const Duration(seconds: 8));
+        await player.play().timeout(const Duration(seconds: 8));
+        await player.stop();
+      }
     } catch (_) {
+      await player.stop();
       say('শব্দটি শোনাতে ইন্টারনেট লাগবে');
     }
-    save();
     if (!mounted) return;
+    save();
     // শোনানোর পর মাইক নতুন করে চালু
     await openMic();
+    lastVoice = DateTime.now();
     if (mounted) setState(() => muted = false);
   }
 
@@ -534,6 +681,10 @@ class _HifzState extends State<HifzScreen> {
           pos = i;
           anchor = -1;
           buf.clear();
+          stuck = misses = prompts = 0;
+          candidate = -1;
+          armed = true;
+          lastVoice = DateTime.now();
         });
       },
       child: child,
@@ -558,7 +709,13 @@ class _HifzState extends State<HifzScreen> {
             onChanged: (v) => load(v!),
           ),
         ),
-        actions: [IconButton(tooltip: 'সমস্যা পরীক্ষা', icon: const Icon(Icons.troubleshoot), onPressed: diagnose), IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
+        actions: [IconButton(
+              tooltip: teacher ? 'শিক্ষক চালু' : 'শিক্ষক বন্ধ',
+              icon: Icon(teacher ? Icons.record_voice_over : Icons.voice_over_off),
+              onPressed: () {
+                setState(() => teacher = !teacher);
+                prefs?.setBool('hifz_teacher', teacher);
+              }), IconButton(tooltip: 'সমস্যা পরীক্ষা', icon: const Icon(Icons.troubleshoot), onPressed: diagnose), IconButton(tooltip: 'অগ্রগতি মুছুন', icon: const Icon(Icons.delete_outline), onPressed: reset)],
       ),
       body: Column(children: [
         SegmentedButton<int>(
